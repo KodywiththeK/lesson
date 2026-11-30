@@ -104,7 +104,7 @@ privacy  terms  consultation  platform-admin/src/features/auth
 
 1. 고르고 범위를 3줄로 적는다(무엇을, 왜, 어디까지).
 2. 레포 `AGENTS.md` 흐름을 따른다: 발견 → 계획 → Red → Green → Refactor → Verify → Consolidate → Evidence. **커밋 전 `simplify` 스킬 필수**, 그 뒤 `pnpm verify` 통과.
-3. 화면이 바뀌면 `SHOTS_LABEL=before pnpm screenshots`(main)와 `SHOTS_LABEL=after pnpm screenshots`(브랜치)로 폰(375)·태블릿(768)·PC(1280) 전후 스크린샷을 찍어 직접 본다. 화면이 넓게 바뀌면 `pnpm test:e2e`도 돌린다.
+3. 화면이 바뀌면 `SHOTS_LABEL=before pnpm screenshots`(main)와 `SHOTS_LABEL=after pnpm screenshots`(브랜치)로 폰(375)·태블릿(768)·PC(1280) 전후 스크린샷을 찍어 직접 본다. 화면이 **안 바뀌어야 하는** 코드 정리(T2 등)는 `pnpm screenshots:baseline`(main) → `pnpm screenshots:compare`(브랜치)로 차이 0개를 증거로 남긴다(바뀐 화면은 `.auto-dev-tmp/compare/changed.txt`). 화면이 넓게 바뀌면 `pnpm test:e2e`도 돌린다.
 4. 제품팀장이 diff를 읽는다: 금지 영역, 돈·출결 함수 본문이 그대로인지, 테스트, 디자인 원칙, 데이터 원칙.
 5. 보고서를 레포 `docs/auto-dev/날짜.md`에 쓰고 같은 브랜치에 커밋한다. 이 보고서가 evidence를 겸한다(`가독성`·`예측 가능성`·`응집도`·`결합도`·`simplify 결과` 칸 포함). 같은 내용을 HTML 한 장으로 만든다.
 6. 마지막 커밋 꼬리말에 `Auto-dev: D-번호`(다듬기·최적화), `T1-번호`·`T2-번호`(토대), `F번호-조각번호`(기능)를 단다. 커밋 메시지는 `type(scope): 한국어 요약`.
