@@ -1,6 +1,6 @@
 # 마디마디 자동 개발팀 — 하네스 기준
 
-작성 2026-11-30 · Kody와 정함 · 참고: whats-your-dream `modu-stage/dev-team.md`(모두의무대 자동 개발팀) · 상태: **준비 중** (아래 '시작 체크리스트'를 끝내야 켠다)
+작성 2026-11-30 · Kody와 정함 · 참고: whats-your-dream `modu-stage/dev-team.md`(모두의무대 자동 개발팀) · 상태: **운영 중** (2026-12-01 Kody가 켬, 아래 '시작 체크리스트' 완료)
 
 새벽마다 에이전트가 마디마디(lesson, `madimadi.site`)를 하나씩 고도화한다. 이 문서가 자동 개발팀의 규칙이고, 매일 밤 세션이 가장 먼저 읽는다. 무엇을 할지는 [dev-backlog.md](dev-backlog.md)에 있다.
 
@@ -15,7 +15,7 @@
 | 멈춤 | 열린 자동 개선 PR이 3개면 그날은 쉰다 |
 | 누가 | 제품팀장(Opus)이 고르고 설계·검토, `auto-developer`(Opus)가 구현 |
 | 어디서 | 레포 `KodywiththeK/lesson`, 브랜치 `claude/madi-dev-날짜-번호`. 본사 러너(whats-your-dream `ops/runner`)가 돌린다(2026-11-30 Kody). 규칙·백로그·보고서·설계안은 **이 레포에만** 둔다. 학원·원생 정보가 브랜드 저장소로 넘어가지 않게 하려는 것이다 |
-| 보고 | Slack 새 채널 `#p-madimadi` 스레드(멘션 없음) + HTML 보고서(`~/wyd/_runner/reports/madi-dev/날짜.html`, 러너가 스레드에 올림). 제목은 `마디마디 PR #번호 · 조각 제목 · 월-일`. 18:47 브리핑에 한 줄 |
+| 보고 | Slack `#p-madimadi` 스레드(멘션 없음) + HTML 보고서(`~/wyd/_runner/reports/madi-dev/날짜.html`, 러너가 스레드에 올림). 제목은 `마디마디 PR #번호 · 조각 제목 · 월-일`. 18:47 브리핑에 한 줄 |
 | 무엇부터 | 급한 것 → 토대 → OK된 기능 → 다음 설계안 → 다듬기·최적화 (아래 '고르는 법') |
 | 계획 | 일요일 회고에 '마디마디 다음 주 7건'. Kody가 스레드에서 고치고, 답이 없으면 그대로 간다 |
 | 막히면 | PR을 열지 않는다. 커밋은 브랜치로 남기고(`WIP:`) 스레드에 이유를 쓴다. 다음 새벽에 이어서 한다 |
@@ -132,16 +132,22 @@ privacy  terms  consultation  platform-admin/src/features/auth
 | 위험과 되돌리기 | 영향 범위(어느 역할의 어느 화면), 되돌리는 법 |
 | 다음 후보 · 제안 | 일하다 찾은 후보, 허락이 필요한 제안 |
 
-## 시작 체크리스트 (켜기 전)
+## 시작 체크리스트 (2026-12-01 모두 끝남)
 
 - [x] 1. 기준 문서와 백로그 — 이 문서, [dev-backlog.md](dev-backlog.md) (2026-11-30)
 - [x] 2. `pnpm verify` 스크립트 — lint + typecheck + test:run (2026-11-30)
 - [x] 3. **자동 개발 준비 PR**: `pnpm screenshots` — 데모 데이터로 메뉴의 모든 화면을 폰·태블릿·PC로 찍는다(`T1-1`, 2026-12-01). 패키지 추가 없음
-- [ ] 4. Vercel이 lesson PR에 미리보기 배포·검사를 다는지 확인 (자동 병합이 이 검사를 기다린다). 지금까지 lesson은 main에 바로 커밋해 와서 PR 흐름이 처음이다
-- [ ] 5. Slack `#p-madimadi` 채널 만들기, 본사 러너 앱 초대
-- [ ] 6. **본사 러너 확장** (whats-your-dream 세션에서): 제품 하나만 돌리는 `devDaily`를 여러 제품용으로 넓힌다. 마디마디 설정은 레포 `KodywiththeK/lesson`, 브랜치 `claude/madi-dev-`, 보고서 `reports/madi-dev`, 채널 `p-madimadi`, 규칙 `docs/auto-dev/dev-team.md`(이 레포), 검증 `pnpm verify`, 금지 경로는 위 목록, 잠금 파일은 `pnpm-lock.yaml`, 순서는 모두의무대 다음. 설계안이 브랜드 저장소가 아니라 이 레포 설계 브랜치로 온다는 점도 반영한다. `auto-developer`·`product-lead` 에이전트 설명에서 '모두의무대' 고정 표현을 푼다
-- [ ] 7. 시험 운행: 본사 맥에서 마디마디만 `dev-now`. 스레드·PR·보고서가 오는지, 운영 데이터가 섞이지 않는지 본다
-- [ ] 8. 켜기: Kody가 #hq에 "마디마디 자동 개발 켜 줘"
+  - 근거: lesson PR #1
+- [x] 4. Vercel이 lesson PR에 미리보기 배포·검사를 다는지 확인 (자동 병합이 이 검사를 기다린다)
+  - 근거: Vercel 미리보기 검사가 lesson PR #1·#2에 붙어 통과, #2는 자동 병합까지 됨
+- [x] 5. Slack `#p-madimadi` 채널 만들기, 본사 러너 앱 초대
+  - 근거: 채널을 만들고 러너 앱을 초대함
+- [x] 6. **본사 러너 확장** (whats-your-dream 세션에서): 제품 하나만 돌리는 `devDaily`를 여러 제품용으로 넓힌다. 마디마디 설정은 레포 `KodywiththeK/lesson`, 브랜치 `claude/madi-dev-`, 보고서 `reports/madi-dev`, 채널 `p-madimadi`, 규칙 `docs/auto-dev/dev-team.md`(이 레포), 검증 `pnpm verify`, 금지 경로는 위 목록, 잠금 파일은 `pnpm-lock.yaml`, 순서는 모두의무대 다음. 설계안이 브랜드 저장소가 아니라 이 레포 설계 브랜치로 온다는 점도 반영한다. `auto-developer`·`product-lead` 에이전트 설명에서 '모두의무대' 고정 표현을 푼다
+  - 근거: 러너 확장 (whats-your-dream 커밋 8d73684)
+- [x] 7. 시험 운행: 본사 맥에서 마디마디만 `dev-now`. 스레드·PR·보고서가 오는지, 운영 데이터가 섞이지 않는지 본다
+  - 근거: 시험 운행 PR #2
+- [x] 8. 켜기: Kody가 #hq에 "마디마디 자동 개발 켜 줘"
+  - 근거: 2026-12-01 Kody가 #hq에서 켬
 
 끄기: #hq에 "마디마디 자동 개발 꺼 줘".
 
