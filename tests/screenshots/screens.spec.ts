@@ -5,9 +5,7 @@ import { expect, test } from "@playwright/test";
 
 import { screenshotTargets, screenshotViewports } from "../../src/lib/auto-dev/screenshot-targets";
 
-// 사진만 찍기(`pnpm screenshots`): .auto-dev-tmp/screenshots/<SHOTS_LABEL>/<화면>-<폭>.png
-// 픽셀 비교(`pnpm screenshots:baseline` → `screenshots:compare`, SHOTS_COMPARE=1): 기준은 .auto-dev-tmp/screenshots/baseline/,
-// 바뀐 화면 목록과 차이 사진은 .auto-dev-tmp/compare/에 남는다.
+// 명령과 저장 위치는 docs/harness/commands.md의 `pnpm screenshots*`. SHOTS_COMPARE=1이면 찍는 대신 기준과 비교한다
 const compare = process.env.SHOTS_COMPARE === "1";
 const outDir = path.join(".auto-dev-tmp", "screenshots", process.env.SHOTS_LABEL || "current");
 

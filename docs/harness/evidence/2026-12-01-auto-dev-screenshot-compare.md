@@ -19,6 +19,7 @@
 - 시간: `screenshots:baseline`·`compare` 각각 빌드 포함 약 30초(촬영만 15초 안팎).
 - `pnpm screenshots`(사진만 찍기) 75장 그대로 통과.
 - `pnpm verify` 통과(커밋 전 실행).
+- `simplify` 스킬(재사용·단순화·효율·위치 4갈래 병렬) 재실행: 스펙·설정 머리 주석의 명령·경로 설명을 `commands.md` 한 곳으로 모으고, `commands.md`의 긴 비교 줄을 순서·워크트리 안내 두 줄로 나눴다. 코드 동작 변경 없음, `pnpm verify` 다시 통과.
 
 ## 품질
 
@@ -26,9 +27,9 @@
 - 예측 가능성: 시각·시간대·움직임을 고정해 날마다, 맥마다 같은 사진이 나온다. `changed.txt`가 없으면 차이 0개다.
 - 응집도: 비교 설정은 스크린샷 설정 한 곳, 명령은 `pnpm screenshots` 위에 얹었다.
 - 결합도: `test:e2e` 설정은 건드리지 않았다.
-- simplify 결과: Agent 도구가 없어 재사용·단순화·효율·위치 네 갈래를 한 번에 직접 검토했다.
+- simplify 결과: 첫 커밋 전에는 네 갈래를 직접 검토했고, 뒤에 `simplify` 스킬로 네 갈래를 병렬로 다시 돌렸다(고친 것은 '검증').
   - 고침: 새 두 명령이 `build:demo && … playwright test -c …` 줄을 복사하던 것을 `SHOTS_COMPARE=1 pnpm screenshots --update-snapshots=…`로 줄였다. 흔들린 차트는 화면별 mask 대신 설정의 `reducedMotion`으로 원인에서 막았다.
-  - 남김: `SHOTS_COMPARE`를 설정과 스펙 두 곳에서 읽음(각 진입점이 한 줄씩, 공용 모듈을 만들 만큼 아님). e2e 여러 파일에 흩어진 같은 고정 시각(범위 밖).
+  - 남김: `SHOTS_COMPARE`를 설정과 스펙 두 곳에서 읽음(각 진입점이 한 줄씩, 공용 모듈을 만들 만큼 아님). e2e 여러 파일에 흩어진 같은 고정 시각(범위 밖). `maxDiffPixels: 0`은 기본값과 같지만 뜻을 드러내려 둠. 바뀐 화면 목록은 전용 reporter 대신 `afterEach` 한 곳(작아서). 기존 `networkidle` 대기(이번 변경 밖).
 
 ## 남은 위험
 

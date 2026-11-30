@@ -22,7 +22,9 @@
 - `pnpm verify`: `lint` → `typecheck` → `test:run`을 차례로 실행한다. 자동 개발(`docs/auto-dev/dev-team.md`)의 커밋 전 기본 검증이다. 화면이 넓게 바뀌면 `pnpm test:e2e`를 더한다.
 - `pnpm screenshots`: 데모 데이터로 빌드한 뒤 메뉴의 모든 화면을 폰(375)·태블릿(768)·PC(1280) 폭으로 찍어 `.auto-dev-tmp/screenshots/<SHOTS_LABEL>/`(기본 `current`)에 저장한다. 검사가 아니라 사진만 찍는다(`playwright.screenshots.config.ts`, 포트 3108). 전후를 눈으로 볼 때는 `SHOTS_LABEL=before`·`after`로 두 번 찍는다. 대상 목록은 `src/lib/auto-dev/screenshot-targets.ts`가 메뉴에서 뽑는다. 브라우저 시각은 2026-08-21 12:00 KST(시간대 Asia/Seoul)로 고정한다.
 - `pnpm screenshots:baseline`: 같은 화면을 찍어 기준 사진으로 `.auto-dev-tmp/screenshots/baseline/`에 덮어쓴다. main에서 돌린다.
-- `pnpm screenshots:compare`: 브랜치에서 같은 화면을 찍어 기준과 픽셀 비교한다. 바뀐 화면이 있으면 실패하고 `.auto-dev-tmp/compare/changed.txt`(화면 · 폭, 폴더)와 폴더마다 `-expected`·`-actual`·`-diff.png`를 남긴다. 파일이 없으면 차이 0개다. 순서 예: `git switch --detach origin/main && pnpm screenshots:baseline && git switch - && pnpm screenshots:compare` (워크트리에서는 main이 다른 폴더에 체크아웃돼 있어 `git switch main`이 막히므로 `--detach origin/main`을 쓴다).
+- `pnpm screenshots:compare`: 브랜치에서 같은 화면을 찍어 기준과 픽셀 비교한다. 바뀐 화면이 있으면 실패하고 `.auto-dev-tmp/compare/changed.txt`(화면 · 폭, 폴더)와 폴더마다 `-expected`·`-actual`·`-diff.png`를 남긴다. 파일이 없으면 차이 0개다.
+  - 순서: `git switch --detach origin/main && pnpm screenshots:baseline && git switch - && pnpm screenshots:compare`
+  - 워크트리에서는 main이 다른 폴더에 체크아웃돼 있어 `git switch main`이 막히므로 `--detach origin/main`을 쓴다.
 
 ## Supabase
 
