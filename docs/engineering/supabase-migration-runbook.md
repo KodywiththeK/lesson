@@ -35,6 +35,15 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-11-30 원천징수 미포함 지급 · 알림 받을 메일 — 2026-11-30 운영 적용 완료
+
+- 파일
+  - `20261130000100_payroll_withholding_exempt.sql`: `private.mark_salary_settlement_paid_without_breakdown`를 운영 정의 그대로 다시 만들고, 세금 검사만 "3.3% 내림 또는 0원"으로 바꿨다. 적용 전 운영·로컬 정의 md5가 같음을 확인했다.
+  - `20261130000200_notification_email.sql`: `notification_emails` 표(RLS 켬, 권한 회수), 받는 주소 규칙(확인된 알림 메일, 없으면 로그인 메일), 변경 요청·확인·되돌리기 RPC
+- 적용 결과(2026-11-30)
+  - `--dry-run` 대상 2건 확인 후 적용. 원격 이력 85건, 마지막 `20261130000200`
+  - 세금 검사 반영. `authenticated`는 내부 지급 함수·확인 함수·알림 메일 표에 접근할 수 없다. `service_role`만 확인 함수를 실행한다. 변경 요청 RPC는 `authenticated` 실행 가능.
+
 ## 2026-11-30 기존 원장 대표 메일 교체 — 2026-11-30 운영 적용 완료
 
 - 파일: `20261130000000_legacy_owner_kakao_email.sql`

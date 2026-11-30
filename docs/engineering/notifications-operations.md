@@ -71,3 +71,17 @@ select vault.update_secret((select id from vault.secrets where name = 'app_base_
 ```bash
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://madimadi.site/api/cron/morning-brief
 ```
+
+## 6. 푸시가 오지 않을 때 (2026-11-30)
+
+- 2026-11-30 운영 확인: 저장된 구독 2건 모두 `last_success_at`이 비어 있었다. 운영에서 푸시가 한 번도 성공하지 못한 상태였다.
+- 이제 설정 화면의 `테스트 알림 보내기`가 원인을 그대로 보여 준다.
+  - `알림 서버 키 설정이 맞지 않습니다(공개 키와 개인 키가 짝이 아닙니다)`
+    - Vercel의 `NEXT_PUBLIC_VAPID_PUBLIC_KEY`와 `VAPID_PRIVATE_KEY`가 같은 쌍인지 확인한다.
+    - 키를 다시 만들었다면 두 값을 함께 바꾸고 다시 배포한다. 공개 키는 빌드에 들어가므로 재배포가 필요하다.
+    - 각 기기에서 알림을 다시 켠다.
+  - `알림 발송 주소(APP_BASE_URL)가 https 주소가 아닙니다`: `https://madimadi.site`로 바꾼다. Apple은 localhost 발신자를 거부한다.
+  - `알림 서버가 이 기기로 보내지 못했습니다(403 …)`: 키와 발신 주소를 확인한다. 이 기기에서 알림을 껐다가 다시 켠다.
+  - `알림을 받을 기기가 없습니다`: 이 기기에서 알림을 켠다. 아이폰은 홈 화면에 추가한 앱 안에서 켜야 한다.
+- 서버 로그(Vercel Functions)에는 `[web-push]`로 시작하는 실패 이유가 남는다.
+- 기기에 옛 공개 키로 만든 구독이 남아 있으면 설정 화면이 그 기기를 꺼진 것으로 보여 준다. 다시 켜면 새 키로 구독하고 서버의 옛 구독을 지운다.
