@@ -80,4 +80,23 @@ describe("createWebPushSender", () => {
 
     expect(createWebPushSender(env, pushModule)).toBeNull();
   });
+
+  it("키가 = 패딩이나 일반 base64(+ /)로 들어 있어도 web-push가 받는 형식으로 바꿔 쓴다", () => {
+    const padded = Buffer.from(pair.privateKey, "base64url").toString("base64");
+    const config = readVapidConfig({ ...env, VAPID_PRIVATE_KEY: padded, NEXT_PUBLIC_VAPID_PUBLIC_KEY: `${pair.publicKey}=` });
+
+    expect(config).toEqual({ publicKey: pair.publicKey, privateKey: pair.privateKey, subject: "https://madimadi.example" });
+  });
+
+  it("web-push가 등록을 거부하면 그 이유를 설정 문제로 돌려준다", () => {
+    expect(readVapidConfig({ ...env, APP_BASE_URL: "https://" })).toEqual({
+      issue: expect.stringMatching(/^알림 발송 설정을 등록하지 못했습니다\(.+\)\.$/),
+    });
+  });
+
+  it("주입 없이 실제 web-push 모듈로 발송기를 만든다(기본 내보내기가 없는 ES 모듈 회귀)", () => {
+    expect(typeof webPush.setVapidDetails).toBe("function");
+    expect(typeof webPush.sendNotification).toBe("function");
+    expect(createWebPushSender(env)).not.toBeNull();
+  });
 });

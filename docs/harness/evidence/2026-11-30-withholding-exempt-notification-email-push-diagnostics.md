@@ -79,3 +79,19 @@
   1. 테스트 알림을 보낸다. 실패하면 나오는 이유로 VAPID 키나 `APP_BASE_URL`을 고친다.
   2. 알림 메일을 변경한다 → 확인 메일을 받는다 → 테스트 메일을 받는다.
   3. 원천징수 없이 급여를 지급하면 입출입내역에 기본급여 그대로 기록된다.
+
+## 후속: 푸시가 한 번도 성공하지 못한 진짜 원인 (2026-11-30)
+
+- 배포 뒤 원장 기기의 테스트 알림에 `알림 발송 설정을 등록하지 못했습니다`가 떴다.
+  - 키 쌍 검사는 통과했고, web-push 등록(`setVapidDetails`) 단계에서 실패했다는 뜻이다.
+- 원인: 설치된 `web-push@4.0.0`은 ES 모듈(`"type": "module"`)이고 기본 내보내기가 없다.
+  - `import webPush from "web-push"`가 운영에서 `undefined`였다(`@types/web-push` 3.x는 기본 내보내기가 있다고 적혀 있어 타입 검사로는 잡히지 않음).
+  - 그래서 처음 배포부터 모든 푸시가 `undefined.setVapidDetails`에서 실패했다. 이전에는 이 예외가 잡히지 않아 500으로 끝났고, 화면에는 "테스트 알림을 보내지 못했습니다"만 보였다.
+  - Node에서 직접 확인: `import d from 'web-push'`는 SyntaxError(기본 내보내기 없음), `import * as w`는 `setVapidDetails`·`sendNotification`이 함수다.
+- 수정
+  - `import * as webPush from "web-push"`로 바꿨다.
+  - 주입 없이 실제 모듈로 발송기를 만드는 회귀 테스트를 추가했다. 그동안의 테스트는 가짜 모듈을 주입해 이 문제를 놓쳤다.
+  - 같이 고친 것
+    - 키에 `=` 패딩이나 일반 base64가 섞여 있어도 web-push가 받는 형식으로 바꿔 쓴다.
+    - web-push가 등록을 거부하면 그 이유를 그대로 보여 준다.
+- 검증: 단위 테스트 2,711개 통과, `pnpm build` 통과, lint·typecheck 통과
