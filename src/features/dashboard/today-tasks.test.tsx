@@ -89,6 +89,7 @@ function createProcessing(): TodayTaskProcessing {
     loadTicketRegistrationOptions: vi.fn(async () => []),
     registerLessonTicket: vi.fn(async () => undefined),
     loadAttendeeCounts: vi.fn(async () => ({})),
+    loadAcademyProfile: vi.fn(async () => ({ name: "예시 음악학원", operatingWeekdays: [1, 2, 3, 4, 5] })),
     resolveAbsence: vi.fn(async () => undefined),
   };
 }
@@ -271,6 +272,23 @@ describe("TodayTasks 모달", () => {
     const recommended = await within(resolution).findByRole("radiogroup", { name: "추천 보강일" });
     expect(within(recommended).queryByRole("radio", { name: /11\/25 \(수\)/ })).not.toBeInTheDocument();
     expect(within(recommended).getByRole("radio", { name: /11\/19 \(목\)/ })).toBeInTheDocument();
+    expect(within(recommended).queryByRole("radio", { name: /\(토\)/ })).not.toBeInTheDocument();
+  });
+
+  it("보강 잡기 추천은 학원 운영 요일을 따른다(토요일 운영)", async () => {
+    const { processing } = renderTasks();
+    vi.mocked(processing.loadAcademyProfile).mockResolvedValue({
+      name: "예시 음악학원",
+      operatingWeekdays: [1, 2, 3, 4, 5, 6],
+    });
+    const { user, dialog } = await openGroup(/보강 잡기/);
+
+    await user.click(within(dialog).getByRole("button", { name: "보강·패스 정하기" }));
+    const resolution = await screen.findByRole("dialog", { name: "결석 사유서" });
+    await user.click(within(resolution).getByRole("radio", { name: "보강" }));
+
+    const recommended = await within(resolution).findByRole("radiogroup", { name: "추천 보강일" });
+    expect(within(recommended).getByRole("radio", { name: /11\/21 \(토\)/ })).toBeInTheDocument();
   });
 
   it("회차권 재등록은 학생·악기를 미리 고른 등록 창에서 저장한다", async () => {

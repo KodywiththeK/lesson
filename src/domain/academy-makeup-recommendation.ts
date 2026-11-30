@@ -3,8 +3,6 @@ export const MAKEUP_RECOMMENDATION_WINDOW_DAYS = 14;
 export const MAKEUP_RECOMMENDATION_LIMIT = 5;
 
 const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
-const MONDAY = 1;
-const FRIDAY = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type MakeupDateRecommendation = {
@@ -20,18 +18,21 @@ export type RecommendMakeupDatesInput = {
   absentDate: string;
   /** 그 원생의 정규 등원 요일(0=일 ... 6=토). 이 요일은 추천하지 않는다. */
   regularWeekdays: readonly number[];
+  /** 학원 운영 요일(0=일 ... 6=토). 이 요일만 후보로 삼는다. */
+  operatingWeekdays: readonly number[];
   /** 날짜별 등원 인원. 목록에 없는 날은 0명으로 본다. */
   attendeeCountByDate: Readonly<Record<string, number>>;
 };
 
 /**
  * 보강일 후보를 만든다.
- * 후보: 결석일 다음 날부터 14일 이내 월~금 중 그 원생의 정규 등원 요일이 아닌 날.
+ * 후보: 결석일 다음 날부터 14일 이내 학원 운영 요일 중 그 원생의 정규 등원 요일이 아닌 날.
  * 정렬: 등원 인원이 적은 순, 같으면 결석일에 가까운 순. 상위 5개만 돌려준다.
  */
 export function recommendMakeupDates({
   absentDate,
   regularWeekdays,
+  operatingWeekdays,
   attendeeCountByDate,
 }: RecommendMakeupDatesInput): MakeupDateRecommendation[] {
   const absentTime = parseDate(absentDate);
@@ -40,7 +41,7 @@ export function recommendMakeupDates({
   for (let offset = 1; offset <= MAKEUP_RECOMMENDATION_WINDOW_DAYS; offset += 1) {
     const candidate = new Date(absentTime + offset * DAY_MS);
     const weekday = candidate.getUTCDay();
-    const isSchoolDay = weekday >= MONDAY && weekday <= FRIDAY;
+    const isSchoolDay = operatingWeekdays.includes(weekday);
 
     if (!isSchoolDay || regularWeekdays.includes(weekday)) {
       continue;

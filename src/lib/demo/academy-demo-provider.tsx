@@ -105,7 +105,10 @@ import {
 } from "./academy-demo-books";
 import type { CardFeeRate } from "@/domain/card-fee";
 
+import type { AcademyProfile } from "@/domain/academy-profile";
+
 import { archiveDemoCardFeeRate, saveDemoCardFeeRate } from "./academy-demo-card-fee";
+import { readDemoAcademyProfile, saveDemoAcademyProfile } from "./academy-demo-profile";
 import { queryKeys } from "../api/query-keys";
 import { createVendorListQueryKey } from "../api/vendors";
 
@@ -135,6 +138,11 @@ type DemoAcademyContextValue = {
     queryKey: readonly unknown[];
     queryFn: () => Promise<LessonTicketRefundPolicy>;
   };
+  createAcademyProfileQueryOptions: (academyId: string) => {
+    queryKey: readonly unknown[];
+    queryFn: () => Promise<AcademyProfile>;
+  };
+  saveAcademyProfile: (profile: AcademyProfile) => Promise<AcademyProfile>;
   registerPrivateLesson: (input: RegisterPrivateLessonEventInput) => Promise<void>;
   markPrivateLessonAttendance: (
     lessonId: string,
@@ -347,6 +355,18 @@ export function DemoAcademyProvider({ children }: { children: ReactNode }) {
           queryKey: [...queryKeys.settings.lessonTicketRefundPolicy(academyId), "demo", revision],
           queryFn: async () => state.lessonTicketRefundPolicy,
         };
+      },
+      createAcademyProfileQueryOptions(academyId) {
+        return {
+          queryKey: [...queryKeys.settings.academyProfile(academyId), "demo", revision],
+          queryFn: async () => readDemoAcademyProfile(state),
+        };
+      },
+      async saveAcademyProfile(input) {
+        const { profile } = saveDemoAcademyProfile(state, input);
+        commitState((current) => saveDemoAcademyProfile(current, input).state);
+
+        return profile;
       },
       async registerPrivateLesson(input) {
         commitState((current) => ({

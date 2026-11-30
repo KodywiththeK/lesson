@@ -23,6 +23,7 @@ import type { AbsenceResolutionDraft } from "@/features/lessons/workspace-types"
 import { BookOrderActionDialog } from "@/features/books/book-order-action-dialog";
 import { LessonTicketPaymentControl } from "@/features/lesson-tickets/lesson-ticket-payment-control";
 import { LessonTicketRegistrationForm } from "@/features/lesson-tickets/lesson-ticket-registration-form";
+import { useOperatingWeekdays } from "@/features/settings/use-operating-weekdays";
 import { queryKeys } from "@/lib/api/query-keys";
 import { toUserMessage } from "@/lib/errors/user-message";
 
@@ -273,11 +274,13 @@ function AbsenceResolutionAction({ action, academyId, processing, onClose, onDon
       queryFn: () => processing.loadAttendeeCounts(month),
     })),
   });
+  const profile = useOperatingWeekdays(academyId, processing.loadAcademyProfile);
   const countsReady = counts.every((query) => query.isSuccess);
-  const recommendations = countsReady
+  const recommendations = countsReady && !profile.isLoading
     ? recommendMakeupDates({
         absentDate: absence.lessonDate,
         regularWeekdays: absence.regularWeekdays,
+        operatingWeekdays: profile.operatingWeekdays,
         attendeeCountByDate: Object.assign({}, ...counts.map((query) => query.data)),
       })
     : [];
@@ -294,7 +297,7 @@ function AbsenceResolutionAction({ action, academyId, processing, onClose, onDon
     <AcademyAbsenceResolutionDialog
       draft={draft}
       recommendations={recommendations}
-      recommendationsLoading={counts.some((query) => query.isPending)}
+      recommendationsLoading={profile.isLoading || counts.some((query) => query.isPending)}
       recommendationError={counts.some((query) => query.isError)}
       onRetryRecommendations={() => counts.forEach((query) => query.isError && void query.refetch())}
       isSaving={resolve.isPending}

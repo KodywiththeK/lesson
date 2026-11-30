@@ -1,3 +1,4 @@
+import { WEEKDAY_LABELS } from "./academy-profile";
 import { compareKoreanNames } from "./common-list";
 
 export type WeekdaySummaryRow = {
@@ -13,7 +14,7 @@ export type WeekdaySummaryStudent = {
 };
 
 export type WeekdayAttendance = {
-  /** 0=일 ... 6=토. 이 요약에는 1~5만 나온다. */
+  /** 0=일 ... 6=토. 이 요약에는 학원 운영 요일만 나온다. */
   weekday: number;
   label: string;
   students: WeekdaySummaryStudent[];
@@ -26,28 +27,23 @@ export type WeekdayAttendanceSummary = {
   totalCount: number;
 };
 
-const SUMMARY_WEEKDAYS = [
-  { weekday: 1, label: "월" },
-  { weekday: 2, label: "화" },
-  { weekday: 3, label: "수" },
-  { weekday: 4, label: "목" },
-  { weekday: 5, label: "금" },
-] as const;
-
 /**
- * 선택한 달의 정규 일정 기준으로 월~금 요일별 등원 원생과 전체 인원을 만든다.
+ * 선택한 달의 정규 일정 기준으로 학원 운영 요일별 등원 원생과 전체 인원을 만든다.
+ * 운영 요일은 일요일부터 순서대로 정리된 목록(`AcademyProfile.operatingWeekdays`)을 받는다.
  * 보강·이동·비정기 일정은 정규 시간표가 아니므로 세지 않는다.
  */
 export function buildWeekdayAttendanceSummary(
   rows: readonly WeekdaySummaryRow[],
   month: string,
+  operatingWeekdays: readonly number[],
 ): WeekdayAttendanceSummary {
   const regularRows = rows.filter(
     (row) =>
       row.date.startsWith(month) && (row.origin === undefined || row.origin === "regular"),
   );
   const allStudentIds = new Set<string>();
-  const weekdays = SUMMARY_WEEKDAYS.map(({ weekday, label }) => {
+  const weekdays = operatingWeekdays.map((weekday) => {
+    const label = WEEKDAY_LABELS[weekday];
     const students = new Map<string, WeekdaySummaryStudent>();
 
     for (const row of regularRows) {

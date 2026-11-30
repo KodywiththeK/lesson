@@ -24,12 +24,15 @@ import { formatTeacherMonthScheduleMessage } from "@/domain/teacher-schedule-mes
 import type { PrivateLessonRegistrationOptions } from "@/lib/api/private-lessons";
 
 export function ScheduleDialog({
+  academyName,
   open,
   lessons,
   registrationOptions,
   selectedDate,
   onOpenChange,
 }: {
+  /** 문자 머리말에 쓰는 지금 학원 이름 */
+  academyName: string;
   open: boolean;
   lessons: PrivateLesson[];
   registrationOptions: PrivateLessonRegistrationOptions;
@@ -39,7 +42,7 @@ export function ScheduleDialog({
   const [teacherId, setTeacherId] = useState("");
   const monthPrefix = selectedDate.slice(0, 7);
   const scheduleText = teacherId
-    ? formatTeacherMonthScheduleMessage({ lessons, teacherId, month: monthPrefix })
+    ? formatTeacherMonthScheduleMessage({ academyName, lessons, teacherId, month: monthPrefix })
     : "";
 
   return (

@@ -1,15 +1,15 @@
 import { formatSeoulTime, toFinanceDate } from "./finance-date";
 import { comparePrivateLessonStartAt, type PrivateLesson } from "./private-lesson";
 
-const ACADEMY_MESSAGE_NAME = "더 클래식 음악학원";
 const EMPTY_SCHEDULE_MESSAGE = "해당 월에 등록된 레슨이 없습니다.";
-
 
 /**
  * 선생님께 보낼 월 스케줄표 문자. 선택한 선생님의 해당 월(한국 시간 기준) 일정을 날짜별로 묶는다.
+ * 머리말 `[학원 이름]`은 지금 학원의 이름(`academies.name`)이다.
  * 취소된 일정은 열리지 않는 수업이라 뺀다. 일정이 하나도 없으면 안내 문구만 돌려준다.
  */
 export function formatTeacherMonthScheduleMessage(input: {
+  academyName: string;
   lessons: PrivateLesson[];
   teacherId: string;
   /** `YYYY-MM` */
@@ -38,7 +38,7 @@ export function formatTeacherMonthScheduleMessage(input: {
   }
 
   return [
-    `[${ACADEMY_MESSAGE_NAME}]`,
+    `[${input.academyName}]`,
     "",
     "안녕하세요, 음악학원입니다",
     `${Number(input.month.slice(5, 7))}월 선생님 스케줄표 입니다`,

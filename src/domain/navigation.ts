@@ -4,6 +4,7 @@ import {
   Banknote,
   Bell,
   BookOpen,
+  Building2,
   CalendarDays,
   CreditCard,
   Gauge,
@@ -196,6 +197,13 @@ export const mainNavigation: NavigationItem[] = [
         description: "아침 메일, 푸시 알림, 방해 금지 시간을 내 기준으로 정합니다.",
         icon: Bell,
         feature: "my-notifications",
+      },
+      {
+        label: "학원 정보",
+        href: "/settings/academy",
+        description: "학원 이름과 운영 요일을 설정합니다.",
+        icon: Building2,
+        feature: "lesson-calendar-settings",
       },
       {
         label: "레슨시간표",

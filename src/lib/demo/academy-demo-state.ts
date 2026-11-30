@@ -1,3 +1,4 @@
+import { DEFAULT_OPERATING_WEEKDAYS } from "@/domain/academy-profile";
 import {
   canChangeLessonTicketDueOn,
   isLessonTicketUsable,
@@ -88,6 +89,8 @@ import {
 export type DemoAcademyState = {
   academyId: string;
   academyName: string;
+  /** 학원 운영 요일(0=일 ... 6=토). 요일별 인원확인과 보강일 추천에 쓴다. */
+  operatingWeekdays: number[];
   students: StudentListRow[];
   teachers: TeacherListRow[];
   enrollments: StudentEnrollment[];
@@ -361,6 +364,7 @@ export function createInitialDemoAcademyState(): DemoAcademyState {
   return {
     academyId: demoAcademyId,
     academyName: "더 클래식",
+    operatingWeekdays: [...DEFAULT_OPERATING_WEEKDAYS],
     students: [...demoStudents],
     teachers: [...demoTeachers],
     enrollments: [...initialEnrollments],
