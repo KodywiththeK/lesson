@@ -52,7 +52,7 @@ describe("NotificationInboxScreen", () => {
     expect(within(items[0]).getByText("11월 27일 22:30")).toBeInTheDocument();
     expect(within(items[0]).getByText("새 알림")).toBeInTheDocument();
     expect(within(items[1]).queryByText("새 알림")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/me/notifications");
+    expect(screen.getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/settings/notifications");
   });
 
   it("알림함을 열면 모두 읽음으로 바꾼다", async () => {

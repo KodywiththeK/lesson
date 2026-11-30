@@ -95,12 +95,12 @@ describe("mainNavigation", () => {
     ]);
   });
 
-  it("설정 메뉴는 레슨시간표와 기존 설정 하위 메뉴를 가진다", () => {
+  it("설정 메뉴는 맨 위 알림 설정과 기존 설정 하위 메뉴를 가진다", () => {
     const settingsNavigation = mainNavigation.find((item) => item.label === "설정");
 
-    expect(settingsNavigation?.href).toBe("/settings/lesson-schedule");
-    expect(settingsNavigation?.children?.map((item) => item.label)).toEqual(["레슨시간표", "회차권 설정", "카드 수수료", "선생님", "직원 및 가입 신청"]);
-    expect(settingsNavigation?.children?.map((item) => item.href)).toEqual(["/settings/lesson-schedule", "/settings/lesson-tickets", "/settings/card-fees", "/settings/teachers", "/settings/members"]);
-    expect(settingsNavigation?.children?.map((item) => item.feature)).toEqual(["lesson-calendar-settings", "settings", "settings", "settings", "settings"]);
+    expect(settingsNavigation?.href).toBe("/settings/notifications");
+    expect(settingsNavigation?.children?.map((item) => item.label)).toEqual(["알림 설정", "레슨시간표", "회차권 설정", "카드 수수료", "선생님", "직원 및 가입 신청"]);
+    expect(settingsNavigation?.children?.map((item) => item.href)).toEqual(["/settings/notifications", "/settings/lesson-schedule", "/settings/lesson-tickets", "/settings/card-fees", "/settings/teachers", "/settings/members"]);
+    expect(settingsNavigation?.children?.map((item) => item.feature)).toEqual(["my-notifications", "lesson-calendar-settings", "settings", "settings", "settings", "settings"]);
   });
 });

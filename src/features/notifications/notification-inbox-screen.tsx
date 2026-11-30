@@ -54,7 +54,7 @@ export function NotificationInboxScreen({
         description="최근 30일 동안 받은 알림입니다."
         actions={
           <Button asChild variant="outline" size="sm">
-            <Link href="/me/notifications">알림 설정</Link>
+            <Link href="/settings/notifications">알림 설정</Link>
           </Button>
         }
       />

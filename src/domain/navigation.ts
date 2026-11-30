@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   Archive,
   Banknote,
+  Bell,
   BookOpen,
   CalendarDays,
   CreditCard,
@@ -185,10 +186,17 @@ export const mainNavigation: NavigationItem[] = [
   },
   {
     label: "설정",
-    href: "/settings/lesson-schedule",
-    description: "레슨시간표와 학원 운영 규정을 설정합니다.",
+    href: "/settings/notifications",
+    description: "내 알림과 학원 운영 규정을 설정합니다.",
     icon: Settings,
     children: [
+      {
+        label: "알림 설정",
+        href: "/settings/notifications",
+        description: "아침 메일, 푸시 알림, 방해 금지 시간을 내 기준으로 정합니다.",
+        icon: Bell,
+        feature: "my-notifications",
+      },
       {
         label: "레슨시간표",
         href: "/settings/lesson-schedule",

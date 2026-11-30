@@ -13,7 +13,7 @@ export type TestPushDependencies = {
 const TEST_PAYLOAD: PushMessage = {
   title: "마디마디 테스트 알림",
   body: "이 기기에서 알림을 받을 수 있습니다.",
-  url: "/me/notifications",
+  url: "/settings/notifications",
   tag: "test",
 };
 

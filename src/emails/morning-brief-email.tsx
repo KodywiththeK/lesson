@@ -138,7 +138,7 @@ function MorningBriefEmail({ brief, appBaseUrl }: { brief: MorningBrief; appBase
           <Hr style={styles.hr} />
           <Text style={styles.muted}>
             메일 받기는{" "}
-            <Link href={toAppUrl("/me/notifications")} style={styles.link}>
+            <Link href={toAppUrl("/settings/notifications")} style={styles.link}>
               내 알림 설정
             </Link>
             에서 끌 수 있습니다.

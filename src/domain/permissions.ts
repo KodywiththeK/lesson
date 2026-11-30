@@ -36,7 +36,9 @@ export type FeatureKey =
   | "ticket-manual-adjustment"
   | "ticket-payment-input"
   | "assigned-student"
-  | "own-payroll";
+  | "own-payroll"
+  /** 본인 알림 설정. 학원 구성원이면 역할과 관계없이 연다. */
+  | "my-notifications";
 
 export type FeatureTarget = {
   studentId?: string;
@@ -60,6 +62,7 @@ const OWNER_FEATURES: FeatureKey[] = [
   "lesson-calendar-settings",
   "assigned-student",
   "own-payroll",
+  "my-notifications",
 ];
 
 const DESK_FEATURES: FeatureKey[] = [
@@ -75,6 +78,7 @@ const DESK_FEATURES: FeatureKey[] = [
   "ticket-payment-input",
   "lesson-calendar-settings",
   "assigned-student",
+  "my-notifications",
 ];
 
 const TEACHER_BASE_FEATURES: FeatureKey[] = [
@@ -82,6 +86,7 @@ const TEACHER_BASE_FEATURES: FeatureKey[] = [
   "students",
   "assigned-student",
   "own-payroll",
+  "my-notifications",
 ];
 
 export function resolveSessionRole(input: ResolveSessionRoleInput): SessionRole {
@@ -126,7 +131,7 @@ export function canAccessFeature(
     return Boolean(target.teacherId && target.teacherId === context.teacherId);
   }
 
-  return feature === "lesson-schedule" || feature === "students";
+  return feature === "lesson-schedule" || feature === "students" || feature === "my-notifications";
 }
 
 export function getVisibleNavigationItems(context: PermissionContext) {

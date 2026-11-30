@@ -35,6 +35,15 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-11-30 기존 원장 대표 메일 교체 — 2026-11-30 운영 적용 완료
+
+- 파일: `20261130000000_legacy_owner_kakao_email.sql`
+  - 기존 데모 원장(`11111111-...`)의 대표 메일이 아직 `owner@lesson.local`이면 연결된 카카오 메일로 바꾼다. 다른 계정이 같은 메일을 쓰면 바꾸지 않는다. 비밀번호·이메일 identity는 건드리지 않는다.
+- 적용 결과(2026-11-30)
+  - 적용 전 읽기 전용 확인: 카카오 identity 1건, 같은 메일을 쓰는 다른 계정 0건. `--dry-run` 대상 1건.
+  - 원격 이력 83건, 마지막 버전 `20261130000000`. 대표 메일 도메인이 `naver.com`으로 바뀌었고 메일 확인 상태 유지.
+- `db reset --local`에서는 시드보다 먼저 실행돼 대상 계정이 없으므로 아무것도 바꾸지 않는다.
+
 ## 2026-11-28 알림 보완 migration — 2026-11-28 운영 적용 완료
 
 - 파일: `20261128000000_notification_improvements.sql`

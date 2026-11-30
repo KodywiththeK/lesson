@@ -49,7 +49,7 @@ describe("handleTestPush", () => {
     expect(deps.deliver).toHaveBeenCalledWith({
       academyId: "academy-1",
       userIds: ["user-1"],
-      payload: { title: "마디마디 테스트 알림", body: "이 기기에서 알림을 받을 수 있습니다.", url: "/me/notifications", tag: "test" },
+      payload: { title: "마디마디 테스트 알림", body: "이 기기에서 알림을 받을 수 있습니다.", url: "/settings/notifications", tag: "test" },
     });
     await expect(response.json()).resolves.toEqual({ sent: 1 });
   });

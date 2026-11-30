@@ -78,6 +78,10 @@ describe("canAccessFeature", () => {
     expect(canAccessFeature({ role: "owner" }, "settings")).toBe(true);
     expect(canAccessFeature({ role: "desk" }, "settings")).toBe(false);
     expect(canAccessFeature({ role: "teacher", teacherId: "teacher-1" }, "settings")).toBe(false);
+    expect(canAccessFeature({ role: "teacher", teacherId: "teacher-1" }, "my-notifications")).toBe(true);
+    expect(canAccessFeature({ role: "desk" }, "my-notifications")).toBe(true);
+    expect(canAccessFeature({ role: "owner" }, "my-notifications")).toBe(true);
+    expect(canAccessFeature({ role: "anonymous" }, "my-notifications")).toBe(false);
     expect(canAccessFeature({ role: "anonymous" }, "settings")).toBe(false);
     expect(canAccessFeature({ role: "owner" }, "lesson-calendar-settings")).toBe(true);
     expect(canAccessFeature({ role: "desk" }, "lesson-calendar-settings")).toBe(true);

@@ -90,6 +90,16 @@ describe("AppShell", () => {
     expect(screen.getByText("시간표 설정 내용")).toBeInTheDocument();
   });
 
+  it("teacher는 설정 메뉴에서 알림 설정만 본다", () => {
+    window.history.pushState(null, "", "/settings/notifications");
+    render(<AppShell academyName="더 클래식" permissionContext={{ role: "teacher", teacherId: "teacher-1" }}><p>알림 설정 내용</p></AppShell>);
+
+    const navigation = screen.getByRole("navigation", { name: "주요 메뉴" });
+    expect(within(navigation).getByRole("link", { name: "알림 설정" })).toHaveAttribute("href", "/settings/notifications");
+    expect(within(navigation).queryByRole("link", { name: "레슨시간표" })).not.toBeInTheDocument();
+    expect(within(navigation).queryByRole("link", { name: "회차권 설정" })).not.toBeInTheDocument();
+  });
+
   it("teacher에게는 거래처와 수입 관리성 메뉴를 숨기고 아직 없는 내 급여 링크도 보여주지 않는다", async () => {
     window.history.pushState(null, "", "/management/students");
 
@@ -121,7 +131,8 @@ describe("AppShell", () => {
     expect(labels).not.toContain("선생님");
     expect(labels).not.toContain("휴원/퇴원");
     expect(labels).not.toContain("수입 관리");
-    expect(labels).not.toContain("설정");
+    expect(labels).toContain("설정");
+    expect(labels).not.toContain("회차권 설정");
     expect(labels).not.toContain("거래처");
     expect(labels).not.toContain("상담");
     expect(screen.queryByRole("link", { name: /수납 등록/ })).not.toBeInTheDocument();

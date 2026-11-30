@@ -44,7 +44,7 @@ describe("renderMorningBriefEmail", () => {
     expect(html).toContain("150,000원");
     expect(html).toContain('href="https://madimadi.example/finance/lesson-income"');
     expect(html).toContain('href="https://madimadi.example/"');
-    expect(html).toContain('href="https://madimadi.example/me/notifications"');
+    expect(html).toContain('href="https://madimadi.example/settings/notifications"');
     expect(text).toContain("단율 피아노 11월 수강료 입금 확인");
     expect(text).toContain("읽지 않은 레슨 메모 1건이 있습니다.");
   });

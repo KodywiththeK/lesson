@@ -24,7 +24,7 @@ export default function MyNotificationsPage() {
           <AppShell
             academyName={academy.academyName}
             permissionContext={academy.permissionContext}
-            pageTitle="내 알림 설정"
+            pageTitle="설정"
           >
             <NotificationSettingsScreen
               academyId={academy.academyId}
