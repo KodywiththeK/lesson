@@ -10,3 +10,4 @@
 
 ## 열린 항목
 
+- [ ] 2026-11-30 · 결정 · `ops/runner/`(config.json `devDaily`, src/dev.js), `.claude/agents/auto-developer.md` · 본사 러너 자동 개발을 여러 제품용으로 넓히고 마디마디(lesson)를 모두의무대 다음 순서로 추가. 설정값·금지 경로는 lesson `docs/auto-dev/dev-team.md` '시작 체크리스트 6'. Slack `#p-madimadi` 채널 필요 · 근거: lesson `docs/auto-dev/dev-team.md`

@@ -5,6 +5,7 @@ dist
 coverage
 playwright-report
 test-results
+.auto-dev-tmp
 *.tsbuildinfo
 .env*.local
 !.env.local.example
