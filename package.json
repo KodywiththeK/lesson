@@ -17,7 +17,9 @@
     "test:e2e": "pnpm build:demo && NEXT_PUBLIC_E2E_DEMO=1 playwright test",
     "test:e2e:ui": "playwright test --ui",
     "verify": "pnpm lint && pnpm typecheck && pnpm test:run",
-    "screenshots": "pnpm build:demo && NEXT_PUBLIC_E2E_DEMO=1 playwright test -c playwright.screenshots.config.ts"
+    "screenshots": "pnpm build:demo && NEXT_PUBLIC_E2E_DEMO=1 playwright test -c playwright.screenshots.config.ts",
+    "screenshots:baseline": "SHOTS_COMPARE=1 pnpm screenshots --update-snapshots=all",
+    "screenshots:compare": "SHOTS_COMPARE=1 pnpm screenshots --update-snapshots=none"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
