@@ -1,10 +1,11 @@
 import { authorizeAcademyMemberRequest } from "./academy-member-request";
+import type { SendEmail } from "./resend-mailer";
 
 export type TestEmailDependencies = {
   getUser: () => Promise<{ id: string; email: string | null } | null>;
   isActiveMember: (academyId: string) => Promise<boolean>;
   /** 메일 발송 설정이 없으면 null. */
-  sendEmail: ((message: { to: string; subject: string; html: string; text: string }) => Promise<{ id: string | null }>) | null;
+  sendEmail: SendEmail | null;
 };
 
 const TEST_TEXT = "마디마디 테스트 메일입니다. 이 메일이 보이면 아침 브리핑 메일도 이 주소로 받을 수 있습니다.";

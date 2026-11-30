@@ -7,6 +7,7 @@ const privateRouteSources = [
   "/lessons/:path*",
   "/management/:path*",
   "/me/:path*",
+  "/notifications/:path*",
   "/join",
   "/onboarding",
   "/passes",

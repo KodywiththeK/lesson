@@ -9,12 +9,16 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ListPagination } from "@/components/management/list-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buildListView } from "@/domain/common-list";
 import {
   buildPayrollRows as buildDomainPayrollRows,
   buildPayrollStudentBreakdown,
   formatPayType,
+  isWithholdingExempt,
+  withoutWithholding,
   type PayrollLessonSource,
   type PayrollRecord,
   type PayrollStudentBreakdown,
@@ -99,16 +103,18 @@ export function FinancePayrollScreen({
     onError: (error) => toast.error("공휴일 일정 확인에 실패했습니다.", { description: toUserMessage(error) }),
   });
   const markPayrollPaidMutation = useMutation({
-    mutationFn: async (input: { payroll: PayrollRecord; paidAt: string }) => {
+    mutationFn: async (input: { payroll: PayrollRecord; paidAt: string; withholdingExempt: boolean }) => {
       if (!markPayrollPaid) {
         throw new Error(UNSUPPORTED_HANDLER_MESSAGE);
       }
       if (!holidayReady) throw new Error("공휴일 일정을 준비한 뒤 지급을 확정해 주세요.");
 
       // 오래된 화면이나 다른 곳에서 바뀐 등원 기록으로 계산한 금액이 확정되지 않도록, 확정 직전에 최신 데이터로 다시 계산한다.
-      const payroll = refetchFinanceData
+      const fresh = refetchFinanceData
         ? await readFreshPayroll(refetchFinanceData, input.payroll, academyId)
         : input.payroll;
+      // 현금 지급 등은 원천징수 없이 기본급여 그대로 지급한다(달마다 고른다).
+      const payroll = input.withholdingExempt ? withoutWithholding(fresh) : fresh;
 
       await markPayrollPaid({
         academyId,
@@ -221,23 +227,12 @@ export function FinancePayrollScreen({
       {messageTarget ? <PayrollMessageDialog open onOpenChange={(open) => !open && setMessageTarget(null)}
         templates={templates.data ?? []} {...buildPayrollMessageData(financeData, academyId, messageTarget)}
         templateWarning={templates.isError ? "저장된 템플릿을 불러오지 못했습니다. 기본 템플릿을 표시합니다." : undefined} /> : null}
-      <PaymentDialog
-        open={Boolean(paymentTarget)}
-        title="급여 지급 확정"
-        description="확인하면 입출입내역에 지출이 기록됩니다."
-        dateLabel="지급일"
+      <PayrollPaymentDialog
+        key={paymentTarget?.payrollId ?? "closed"}
+        payroll={paymentTarget}
         contextMonth={month}
         pending={markPayrollPaidMutation.isPending}
-        onConfirm={(paidAt) => {
-          if (!paymentTarget) {
-            return;
-          }
-
-          markPayrollPaidMutation.mutate({
-            payroll: paymentTarget,
-            paidAt,
-          });
-        }}
+        onConfirm={(payroll, paidAt, withholdingExempt) => markPayrollPaidMutation.mutate({ payroll, paidAt, withholdingExempt })}
         onOpenChange={(open) => !open && setPaymentTarget(null)}
       />
       <FinanceConfirmDialog
@@ -287,7 +282,7 @@ function PayrollTableRow({
       <TableCell label={part}>{row.part}</TableCell>
       <TableCell label={setting}>{row.paySetting}</TableCell>
       <TableCell label={basePay}>{formatWon(payroll.basePay)}</TableCell>
-      <TableCell label={tax}>{formatWon(payroll.withholdingTax)}</TableCell>
+      <TableCell label={tax}>{isWithholdingExempt(payroll) ? "0원 · 미포함" : formatWon(payroll.withholdingTax)}</TableCell>
       <TableCell label={netPay} className="font-semibold">{formatWon(payroll.netPay)}</TableCell>
       <TableCell label={basis} className="whitespace-normal">
         <PayrollBasis row={row} />
@@ -373,6 +368,58 @@ function PayrollStatus({ payroll }: { payroll: PayrollRecord }) {
       {payroll.paidAt ? <p className="text-xs text-muted-foreground">지급일 {payroll.paidAt}</p> : null}
       {payroll.ledgerEntryId === null ? <Badge variant="destructive">원장 기록 없음</Badge> : null}
     </div>
+  );
+}
+
+/**
+ * 급여 지급 확정 창. 공용 지급 창에 금액 요약과 그 달만 원천징수 없이 지급할지 고르는 스위치를 더한다.
+ * 대상이 바뀔 때마다 key로 새로 만들어 스위치가 항상 꺼진 상태로 시작한다.
+ */
+function PayrollPaymentDialog({
+  payroll,
+  contextMonth,
+  pending,
+  onConfirm,
+  onOpenChange,
+}: {
+  payroll: PayrollRecord | null;
+  contextMonth: string;
+  pending: boolean;
+  onConfirm: (payroll: PayrollRecord, paidAt: string, withholdingExempt: boolean) => void;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [withholdingExempt, setWithholdingExempt] = useState(false);
+  const shown = payroll && withholdingExempt ? withoutWithholding(payroll) : payroll;
+
+  return (
+    <PaymentDialog
+      open={Boolean(payroll)}
+      title="급여 지급 확정"
+      description="확인하면 입출입내역에 지출이 기록됩니다."
+      dateLabel="지급일"
+      contextMonth={contextMonth}
+      pending={pending}
+      onConfirm={(paidAt) => payroll && onConfirm(payroll, paidAt, withholdingExempt)}
+      onOpenChange={onOpenChange}
+    >
+      {shown ? (
+        <>
+          <div role="status" className="grid gap-1 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+            <p className="text-muted-foreground">
+              <span>{`기본급여 ${formatWon(shown.basePay)}`}</span> · <span>{`원천징수 ${formatWon(shown.withholdingTax)}`}</span>
+            </p>
+            <p className="font-semibold">{`최종 지급액 ${formatWon(shown.netPay)}`}</p>
+          </div>
+          <Label className="flex items-center justify-between gap-3 text-sm font-medium">
+            <span>
+              원천징수 없이 지급(현금 등)
+              <span className="mt-0.5 block text-xs font-normal text-muted-foreground">이번 달만 3.3%를 떼지 않고 기본급여 그대로 지급합니다.</span>
+            </span>
+            <Switch aria-label="원천징수 없이 지급(현금 등)" checked={withholdingExempt} onCheckedChange={setWithholdingExempt} disabled={pending} />
+          </Label>
+        </>
+      ) : null}
+    </PaymentDialog>
   );
 }
 

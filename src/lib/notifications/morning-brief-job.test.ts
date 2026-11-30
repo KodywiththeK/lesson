@@ -50,7 +50,7 @@ function dependencies(overrides: Partial<MorningBriefJobDependencies> = {}): Mor
     finish: vi.fn(async () => undefined),
     renderEmail: vi.fn(async (brief) => ({ html: `<p>${brief.subject}</p>`, text: brief.subject })),
     sendEmail: vi.fn(async () => ({ id: "email-id" })),
-    notify: vi.fn(async () => ({ devices: 1, sent: 1, expired: 0, failed: 0 })),
+    notify: vi.fn(async () => ({ devices: 1, sent: 1, expired: 0, failed: 0, errors: [] })),
     ...overrides,
   };
 }

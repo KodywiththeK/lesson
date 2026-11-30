@@ -35,7 +35,7 @@ describe("deliverPush", () => {
     expect(store.listForUsers).toHaveBeenCalledWith("academy-1", ["user-1"]);
     expect(store.removeSubscriptions).toHaveBeenCalledWith(["sub-2"]);
     expect(store.markDelivered).toHaveBeenCalledWith(["sub-1"]);
-    expect(result).toEqual({ devices: 2, sent: 1, expired: 1, failed: 0 });
+    expect(result).toEqual({ devices: 2, sent: 1, expired: 1, failed: 0, errors: [] });
   });
 
   it("받는 사람이 없으면 아무것도 조회·발송하지 않는다", async () => {
@@ -44,8 +44,22 @@ describe("deliverPush", () => {
 
     await expect(
       deliverPush({ store, sender, academyId: "academy-1", userIds: [], payload: { title: "t", body: "b", url: "/", tag: "t" } }),
-    ).resolves.toEqual({ devices: 0, sent: 0, expired: 0, failed: 0 });
+    ).resolves.toEqual({ devices: 0, sent: 0, expired: 0, failed: 0, errors: [] });
     expect(store.listForUsers).not.toHaveBeenCalled();
     expect(sender.send).not.toHaveBeenCalled();
+  });
+
+  it("만료가 아닌 실패는 이유를 함께 돌려준다(테스트 알림이 원인을 보여 줄 수 있게)", async () => {
+    const store = createStore();
+    const sender: WebPushSender = {
+      send: vi.fn(async () => [
+        { subscriptionId: "sub-1", ok: false, expired: false, error: "403 BadJwtToken" },
+        { subscriptionId: "sub-2", ok: false, expired: true, error: "410 gone" },
+      ]),
+    };
+
+    const result = await deliverPush({ store, sender, academyId: "academy-1", userIds: ["user-1"], payload: { title: "t", body: "b", url: "/", tag: "t" } });
+
+    expect(result).toEqual({ devices: 2, sent: 0, expired: 1, failed: 1, errors: ["403 BadJwtToken"] });
   });
 });

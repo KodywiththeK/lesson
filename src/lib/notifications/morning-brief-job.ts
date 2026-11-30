@@ -9,6 +9,7 @@ import {
 import { canReceiveNotification } from "@/domain/notification-settings";
 
 import type { Notify } from "./notify";
+import type { SendEmail } from "./resend-mailer";
 import type { NotificationRecipient } from "./recipients";
 
 type Channel = "email" | "push";
@@ -36,7 +37,7 @@ export type MorningBriefJobDependencies = {
   ) => Promise<void>;
   renderEmail: (brief: MorningBrief) => Promise<{ html: string; text: string }>;
   /** 메일 발송 설정이 없으면 null(메일은 건너뛴다). */
-  sendEmail: ((message: { to: string; subject: string; html: string; text: string }) => Promise<{ id: string | null }>) | null;
+  sendEmail: SendEmail | null;
   /** 알림함 기록과 푸시(방해 금지면 미룸). */
   notify: Notify;
 };

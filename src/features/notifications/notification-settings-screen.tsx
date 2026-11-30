@@ -20,9 +20,12 @@ import {
   type PushSupport,
 } from "@/domain/notification-settings";
 import type { AcademyRole } from "@/domain/permissions";
-import type { MyNotificationSettings, PushSubscriptionKeys } from "@/lib/api/notification-settings";
+import type { MyNotificationEmail, MyNotificationSettings, PushSubscriptionKeys } from "@/lib/api/notification-settings";
 import { queryKeys } from "@/lib/api/query-keys";
 import { toUserMessage } from "@/lib/errors/user-message";
+
+import type { DeviceSubscription } from "./browser-push";
+import { NotificationEmailControl } from "./notification-email-control";
 
 export type SavedNotificationSettings = Pick<MyNotificationSettings, "preferences" | "quietHours">;
 
@@ -33,13 +36,17 @@ export type NotificationSettingsDataAccess = {
   deleteSubscription: (endpoint: string) => Promise<void>;
   sendTest: () => Promise<void>;
   sendTestEmail: () => Promise<void>;
+  loadEmail: () => Promise<MyNotificationEmail>;
+  /** 새 주소로 확인 메일을 보낸다. 그 메일의 버튼을 눌러야 바뀐다. */
+  requestEmailChange: (email: string) => Promise<void>;
+  resetEmail: () => Promise<void>;
 };
 
 /** 이 브라우저(기기)의 푸시 기능. 화면 테스트에서는 가짜로 바꾼다. */
 export type NotificationDevice = {
   readEnvironment: () => PushEnvironment;
   getEndpoint: () => Promise<string | null>;
-  subscribe: () => Promise<PushSubscriptionKeys>;
+  subscribe: () => Promise<DeviceSubscription>;
   unsubscribe: () => Promise<string | null>;
 };
 
@@ -72,7 +79,7 @@ export function NotificationSettingsScreen({ academyId, role, dataAccess, device
   return (
     <div className="grid gap-4">
       <DevicePushSection dataAccess={dataAccess} device={device} state={deviceQuery.data} />
-      <PreferenceSection role={role} dataAccess={dataAccess} mySettings={mySettings} />
+      <PreferenceSection academyId={academyId} role={role} dataAccess={dataAccess} mySettings={mySettings} />
       {mySettings.settings ? <QuietHoursSection quietHours={mySettings.settings.quietHours} save={mySettings.save} /> : null}
       <InstallSection environment={deviceQuery.data?.environment} />
     </div>
@@ -93,7 +100,13 @@ function DevicePushSection({
   const queryClient = useQueryClient();
   const refreshDevice = () => queryClient.invalidateQueries({ queryKey: queryKeys.notifications.device() });
   const enableMutation = useMutation({
-    mutationFn: async () => dataAccess.saveSubscription(await device.subscribe()),
+    mutationFn: async () => {
+      const { replacedEndpoint, ...keys } = await device.subscribe();
+      if (replacedEndpoint) {
+        await dataAccess.deleteSubscription(replacedEndpoint);
+      }
+      await dataAccess.saveSubscription(keys);
+    },
     onSuccess: () => toast.success("이 기기에서 알림을 받습니다."),
     onError: (error) => toast.error(toUserMessage(error)),
     onSettled: refreshDevice,
@@ -188,10 +201,12 @@ function useMySettings(academyId: string, dataAccess: NotificationSettingsDataAc
 type MySettings = ReturnType<typeof useMySettings>;
 
 function PreferenceSection({
+  academyId,
   role,
   dataAccess,
   mySettings: { settingsQuery, settings, save },
 }: {
+  academyId: string;
   role: AcademyRole;
   dataAccess: NotificationSettingsDataAccess;
   mySettings: MySettings;
@@ -222,9 +237,7 @@ function PreferenceSection({
                 <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
                 {item.channel === "email" ? (
                   <>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                      받는 주소: {settings.email ?? "로그인 계정에 이메일이 없습니다"}
-                    </p>
+                    <NotificationEmailControl academyId={academyId} dataAccess={dataAccess} />
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       마지막 아침 메일:{" "}
                       {settings.lastMorningEmailAt ? formatSeoulDateTime(settings.lastMorningEmailAt) : "아직 없음"}

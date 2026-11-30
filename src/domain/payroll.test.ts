@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { PayrollLessonSource, PayrollTeacher } from "./payroll";
 import {
+  isWithholdingExempt,
+  withoutWithholding,
   PAYROLL_POLICY,
   buildCompletedLessonRevenues,
   buildPayrollRows,
@@ -855,5 +857,33 @@ describe("buildPayrollRows — 급여 대상 선생님", () => {
 
   it("정책 상수: 원천징수율 3.3%, 내림", () => {
     expect(PAYROLL_POLICY).toEqual({ withholdingTaxRate: 0.033, rounding: "floor" });
+  });
+});
+
+describe("원천징수 미포함 지급", () => {
+  const payroll = {
+    academyId: "academy-1",
+    payrollId: "2026-11:teacher-1",
+    teacherId: "teacher-1",
+    teacherName: "김선생",
+    month: "2026-11",
+    payType: "monthly" as const,
+    basePay: 1_000_000,
+    withholdingTax: 33_000,
+    netPay: 967_000,
+    status: "pending" as const,
+    lessonEventIds: [],
+  };
+
+  it("원천징수를 0원으로 두고 기본급여 그대로 지급한다", () => {
+    expect(withoutWithholding(payroll)).toEqual({ ...payroll, withholdingTax: 0, netPay: 1_000_000 });
+  });
+
+  it("지급 완료 급여의 원천징수가 0원인데 3.3% 계산값이 있으면 미포함으로 본다", () => {
+    expect(isWithholdingExempt({ ...payroll, status: "paid", withholdingTax: 0, netPay: 1_000_000 })).toBe(true);
+    expect(isWithholdingExempt({ ...payroll, status: "paid" })).toBe(false);
+    expect(isWithholdingExempt({ ...payroll, withholdingTax: 0, netPay: 1_000_000 })).toBe(false);
+    // 금액이 작아 3.3%가 0원이면 원래 원천징수가 없는 것이다.
+    expect(isWithholdingExempt({ ...payroll, status: "paid", basePay: 30, withholdingTax: 0, netPay: 30 })).toBe(false);
   });
 });

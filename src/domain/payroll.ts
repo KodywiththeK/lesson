@@ -146,6 +146,24 @@ export type PayrollRecord = {
   note?: string;
 };
 
+/** 원천징수액. 모든 급여 계산과 미포함 판단이 이 한 곳의 식을 쓴다(기본은 정책 3.3% 내림, 서버 검사와 같다). */
+export function withholdingTaxFor(
+  basePay: number,
+  policy: { withholdingTaxRate: number; rounding: PayrollRounding } = PAYROLL_POLICY,
+) {
+  return applyRounding(roundPrecision(basePay * policy.withholdingTaxRate), policy.rounding);
+}
+
+/** 현금 지급 등으로 원천징수를 떼지 않고 기본급여 그대로 지급할 때의 금액. */
+export function withoutWithholding(payroll: PayrollRecord): PayrollRecord {
+  return { ...payroll, withholdingTax: 0, netPay: payroll.basePay };
+}
+
+/** 지급 완료된 급여가 원천징수 없이 지급됐는지. 따로 저장하지 않고 금액으로 판단한다. */
+export function isWithholdingExempt(payroll: PayrollRecord) {
+  return payroll.status === "paid" && payroll.withholdingTax === 0 && withholdingTaxFor(payroll.basePay) > 0;
+}
+
 export function calculateRatioPayroll(
   policy: RatioPayrollPolicy,
   lessons: CompletedLessonRevenue[],
@@ -166,10 +184,7 @@ export function calculateRatioPayroll(
     roundPrecision(totalRevenue * (policy.teacherShareRatio / 100)),
     policy.rounding,
   );
-  const withholdingTax = applyRounding(
-    roundPrecision(basePay * policy.withholdingTaxRate),
-    policy.rounding,
-  );
+  const withholdingTax = withholdingTaxFor(basePay, policy);
 
   return {
     academyId: policy.academyId,
@@ -676,10 +691,7 @@ function buildPayrollRecord(
     lessonEventIds: string[];
   },
 ): PayrollRecord {
-  const withholdingTax = applyRounding(
-    roundPrecision(result.basePay * policy.withholdingTaxRate),
-    policy.rounding,
-  );
+  const withholdingTax = withholdingTaxFor(result.basePay, policy);
 
   return {
     academyId: policy.academyId,

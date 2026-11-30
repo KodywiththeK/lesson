@@ -1,10 +1,12 @@
+import * as webPush from "web-push";
 import { describe, expect, it, vi } from "vitest";
 
-import { createWebPushSender, type WebPushModule } from "./web-push-sender";
+import { createWebPushSender, readVapidConfig, type WebPushModule } from "./web-push-sender";
 
+const pair = webPush.generateVAPIDKeys();
 const env = {
-  NEXT_PUBLIC_VAPID_PUBLIC_KEY: "public-key",
-  VAPID_PRIVATE_KEY: "private-key",
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: pair.publicKey,
+  VAPID_PRIVATE_KEY: pair.privateKey,
   APP_BASE_URL: "https://madimadi.example",
 };
 
@@ -29,7 +31,7 @@ describe("createWebPushSender", () => {
         throw Object.assign(new Error("gone"), { statusCode: 410 });
       }
       if (subscription.endpoint.endsWith("error")) {
-        throw Object.assign(new Error("server"), { statusCode: 500 });
+        throw Object.assign(new Error("Received unexpected response code"), { statusCode: 403, body: '{"reason":"BadJwtToken"}\n' });
       }
       return { statusCode: 201 };
     });
@@ -38,7 +40,7 @@ describe("createWebPushSender", () => {
 
     const results = await sender!.send(subscriptions, { title: "제목", body: "본문", url: "/", tag: "test" });
 
-    expect(webPush.setVapidDetails).toHaveBeenCalledWith("https://madimadi.example", "public-key", "private-key");
+    expect(webPush.setVapidDetails).toHaveBeenCalledWith("https://madimadi.example", pair.publicKey, pair.privateKey);
     expect(sendNotification).toHaveBeenCalledWith(
       { endpoint: "https://push.example/ok", keys: { p256dh: "p1", auth: "a1" } },
       JSON.stringify({ title: "제목", body: "본문", url: "/", tag: "test" }),
@@ -46,8 +48,36 @@ describe("createWebPushSender", () => {
     );
     expect(results).toEqual([
       { subscriptionId: "sub-ok", ok: true, expired: false },
-      { subscriptionId: "sub-gone", ok: false, expired: true, error: "gone" },
-      { subscriptionId: "sub-error", ok: false, expired: false, error: "server" },
+      { subscriptionId: "sub-gone", ok: false, expired: true, error: "410 gone" },
+      { subscriptionId: "sub-error", ok: false, expired: false, error: '403 {"reason":"BadJwtToken"}' },
     ]);
+  });
+
+  it("VAPID 설정을 발송 전에 검사한다: 빠짐, 앱 주소가 https가 아님, 공개·개인 키 짝이 맞지 않음", () => {
+    const other = webPush.generateVAPIDKeys();
+    const valid = { NEXT_PUBLIC_VAPID_PUBLIC_KEY: ` ${pair.publicKey}\n`, VAPID_PRIVATE_KEY: pair.privateKey, APP_BASE_URL: "https://madimadi.site" };
+
+    // 앞뒤 공백은 다듬은 값으로 검사하고 그 값을 발송에 쓴다.
+    expect(readVapidConfig(valid)).toEqual({ publicKey: pair.publicKey, privateKey: pair.privateKey, subject: "https://madimadi.site" });
+    expect(readVapidConfig({ ...valid, VAPID_PRIVATE_KEY: undefined })).toEqual({ issue: "알림 발송 설정이 아직 준비되지 않았습니다." });
+    expect(readVapidConfig({ ...valid, APP_BASE_URL: "http://localhost:3000" })).toEqual({
+      issue: "알림 발송 주소(APP_BASE_URL)가 https 주소가 아닙니다.",
+    });
+    expect(readVapidConfig({ ...valid, NEXT_PUBLIC_VAPID_PUBLIC_KEY: other.publicKey })).toEqual({
+      issue: "알림 서버 키 설정이 맞지 않습니다(공개 키와 개인 키가 짝이 아닙니다).",
+    });
+  });
+
+  it("설정에 문제가 있으면 발송기를 만들지 않는다", () => {
+    expect(createWebPushSender({ ...env, APP_BASE_URL: "http://localhost" }, createModule(vi.fn()))).toBeNull();
+  });
+
+  it("VAPID 등록이 실패하면 예외 대신 null을 돌려준다(라우트가 500으로 죽지 않게)", () => {
+    const pushModule = createModule(vi.fn());
+    vi.mocked(pushModule.setVapidDetails).mockImplementation(() => {
+      throw new Error("Vapid public key should be 65 bytes long when decoded.");
+    });
+
+    expect(createWebPushSender(env, pushModule)).toBeNull();
   });
 });

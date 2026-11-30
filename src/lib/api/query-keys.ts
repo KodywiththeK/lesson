@@ -251,6 +251,8 @@ export const queryKeys = {
   notifications: {
     /** 내 알림 설정(사람별). */
     mySettings: (academyId: string) => [...queryKeys.academy(academyId), "notifications", "my-settings"] as const,
+    /** 알림 받을 메일(사람별, 학원과 무관). */
+    email: () => ["notification-email"] as const,
     /** 이 브라우저(기기)의 푸시 지원·구독 상태. 서버 데이터가 아니라 기기 상태다. */
     device: () => ["notification-device"] as const,
     /** 알림함(최근 30일). */

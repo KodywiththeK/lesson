@@ -9,7 +9,7 @@ const message = { title: "신규 상담 접수", body: "새봄 상담이 등록�
 
 function setup(now: Date) {
   const store: ReceiptStore = { record: vi.fn(async () => undefined), claimDue: vi.fn(async () => []) };
-  const deliver = vi.fn<DeliverPush>(async () => ({ devices: 1, sent: 1, expired: 0, failed: 0 }));
+  const deliver = vi.fn<DeliverPush>(async () => ({ devices: 1, sent: 1, expired: 0, failed: 0, errors: [] }));
   return { store, deliver, notify: createNotify({ store, deliver, now: () => now }) };
 }
 

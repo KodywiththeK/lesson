@@ -439,6 +439,34 @@ describe("FinancePayrollScreen 지급 확정", () => {
     expect(screen.queryByRole("dialog", { name: "급여 지급 확정" })).not.toBeInTheDocument();
   });
 
+  it("원천징수 없이 지급을 켜면 원천징수 0원·기본급여 그대로 지급을 요청한다", async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const markPayrollPaid = vi.fn().mockResolvedValue(buildPaidSettlement({ withholdingTax: 0, netPay: 84_000 }));
+    renderPayroll(buildFinanceData(), { markPayrollPaid });
+
+    await user.click(within(getRow("김동성")).getByRole("button", { name: "김동성 급여 지급 확정" }));
+    const dialog = await screen.findByRole("dialog", { name: "급여 지급 확정" });
+    expect(within(dialog).getByText("최종 지급액 81,228원")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("switch", { name: "원천징수 없이 지급(현금 등)" }));
+    expect(within(dialog).getByText("원천징수 0원")).toBeInTheDocument();
+    expect(within(dialog).getByText("최종 지급액 84,000원")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "확인" }));
+
+    await waitFor(() =>
+      expect(markPayrollPaid).toHaveBeenCalledWith({
+        academyId: "academy-1",
+        paidAt: "2026-08-21",
+        payroll: expect.objectContaining({ teacherId: "teacher-ratio", basePay: 84_000, withholdingTax: 0, netPay: 84_000 }),
+      }),
+    );
+  });
+
+  it("원천징수 없이 지급한 급여는 원천징수 칸에 미포함으로 표시한다", () => {
+    renderPayroll(buildFinanceData({ salarySettlements: [buildPaidSettlement({ withholdingTax: 0, netPay: 84_000 })] }));
+
+    expect(within(getRow("김동성")).getByText("0원 · 미포함")).toBeInTheDocument();
+  });
+
   it("지급 확정 직전에 최신 데이터를 다시 불러와 금액이 그대로일 때만 지급을 요청한다", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const markPayrollPaid = vi.fn().mockResolvedValue(buildPaidSettlement());

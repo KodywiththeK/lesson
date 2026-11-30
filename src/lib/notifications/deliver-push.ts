@@ -15,9 +15,11 @@ export type PushDeliverySummary = {
   sent: number;
   expired: number;
   failed: number;
+  /** 만료가 아닌 실패의 이유(푸시 서비스 응답). 길이가 failed와 같다. */
+  errors: string[];
 };
 
-export const EMPTY_SUMMARY: PushDeliverySummary = { devices: 0, sent: 0, expired: 0, failed: 0 };
+export const EMPTY_SUMMARY: PushDeliverySummary = { devices: 0, sent: 0, expired: 0, failed: 0, errors: [] };
 
 /** 받는 사람들에게 푸시를 보내는 함수. route가 저장소·발송기를 묶어 넘긴다. */
 export type DeliverPush = (input: {
@@ -57,11 +59,17 @@ export async function deliverPush(input: {
     await input.store.markDelivered(sentIds);
   }
 
+  const errors = results.filter((result) => !result.ok && !result.expired).map((result) => result.error ?? "알 수 없는 오류");
+  if (errors.length > 0) {
+    console.error(`[web-push] ${errors.length}건 실패: ${errors.join(" | ")}`);
+  }
+
   return {
     devices: subscriptions.length,
     sent: sentIds.length,
     expired: expiredIds.length,
-    failed: results.length - sentIds.length - expiredIds.length,
+    failed: errors.length,
+    errors,
   };
 }
 

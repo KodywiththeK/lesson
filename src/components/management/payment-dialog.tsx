@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
   AlertDialog,
@@ -62,6 +62,7 @@ type PaymentDateRules = {
 
 export function PaymentDialog({
   amount,
+  children,
   cardFeeRates,
   cardFeeRatesUnavailable,
   confirmLabel = "확인",
@@ -78,6 +79,8 @@ export function PaymentDialog({
   validateDate,
   onOpenChange,
 }: PaymentDateRules & CardFeeProps & {
+  /** 날짜 입력 위에 보여 줄 화면별 내용(예: 급여의 금액 요약·원천징수 선택). */
+  children?: ReactNode;
   confirmLabel?: string;
   /** 지금 보고 있는 월(`YYYY-MM`). 고른 날짜가 이 월 밖이면 어느 월 내역으로 기록되는지 안내한다. */
   contextMonth?: string;
@@ -99,6 +102,7 @@ export function PaymentDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
         <PaymentDateForm
           amount={amount}
           cardFeeRates={cardFeeRates}

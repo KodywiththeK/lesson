@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_QUIET_HOURS } from "@/domain/notification-quiet-hours";
 import { DEFAULT_NOTIFICATION_PREFERENCES, type PushEnvironment } from "@/domain/notification-settings";
 import type { AcademyRole } from "@/domain/permissions";
+import type { MyNotificationEmail } from "@/lib/api/notification-settings";
 
 import {
   NotificationSettingsScreen,
@@ -29,11 +30,14 @@ function renderScreen({
   role = "owner",
   environment = desktopChrome,
   endpoint = null,
+  email = { email: "owner@example.com", accountEmail: "owner@example.com", pendingEmail: null, pendingExpiresAt: null },
 }: {
   role?: AcademyRole;
   environment?: PushEnvironment;
   endpoint?: string | null;
+  email?: MyNotificationEmail;
 } = {}) {
+  let emailInfo = email;
   let settings = {
     preferences: { ...DEFAULT_NOTIFICATION_PREFERENCES },
     quietHours: { ...DEFAULT_QUIET_HOURS },
@@ -51,6 +55,13 @@ function renderScreen({
     deleteSubscription: vi.fn(async () => undefined),
     sendTest: vi.fn(async () => undefined),
     sendTestEmail: vi.fn(async () => undefined),
+    loadEmail: vi.fn(async () => emailInfo),
+    requestEmailChange: vi.fn(async (email: string) => {
+      emailInfo = { ...emailInfo, pendingEmail: email, pendingExpiresAt: "2026-12-01T09:00:00.000Z" };
+    }),
+    resetEmail: vi.fn(async () => {
+      emailInfo = { ...emailInfo, email: emailInfo.accountEmail, pendingEmail: null, pendingExpiresAt: null };
+    }),
   };
   let currentEndpoint = endpoint;
   const device: NotificationDevice = {
@@ -89,7 +100,7 @@ describe("NotificationSettingsScreen", () => {
       "직원 가입 요청",
       "아침 브리핑 한 줄",
     ]);
-    expect(within(items).getByText(/owner@example.com/)).toBeInTheDocument();
+    expect(await within(items).findByText(/owner@example.com/)).toBeInTheDocument();
   });
 
   it("선생님은 메일 없이 레슨 변경과 아침 브리핑 푸시만 설정한다", async () => {
@@ -165,6 +176,53 @@ describe("NotificationSettingsScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "테스트 알림 보내기" }));
     expect(dataAccess.sendTest).toHaveBeenCalled();
+  });
+
+  it("옛 키로 만든 구독을 바꿔 켜면 서버에서 옛 구독을 지우고 새 구독을 저장한다", async () => {
+    const user = userEvent.setup();
+    const { dataAccess, device } = renderScreen();
+    vi.mocked(device.subscribe).mockResolvedValueOnce({
+      endpoint: "https://push.example/new",
+      p256dh: "p",
+      auth: "a",
+      replacedEndpoint: "https://push.example/old",
+    });
+
+    await user.click(await screen.findByRole("button", { name: "이 기기에서 알림 켜기" }));
+
+    await waitFor(() => expect(dataAccess.saveSubscription).toHaveBeenCalledWith({ endpoint: "https://push.example/new", p256dh: "p", auth: "a" }));
+    expect(dataAccess.deleteSubscription).toHaveBeenCalledWith("https://push.example/old");
+  });
+
+  it("알림 받을 메일을 바꾸면 새 주소로 확인 메일을 보내고 확인 대기 중으로 보여 준다", async () => {
+    const user = userEvent.setup();
+    const { dataAccess } = renderScreen();
+
+    expect(await screen.findByText(/받는 주소: owner@example.com/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "변경" }));
+    const input = screen.getByRole("textbox", { name: "새로 받을 메일 주소" });
+    await user.type(input, "wrong");
+    expect(screen.getByRole("button", { name: "확인 메일 보내기" })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, " New@Example.com ");
+    await user.click(screen.getByRole("button", { name: "확인 메일 보내기" }));
+
+    await waitFor(() => expect(dataAccess.requestEmailChange).toHaveBeenCalledWith("new@example.com"));
+    expect(toastMock.success).toHaveBeenCalledWith("new@example.com로 확인 메일을 보냈습니다. 메일의 버튼을 눌러야 바뀝니다.");
+    expect(await screen.findByText(/new@example.com로 보낸 확인 메일의 버튼을 눌러 주세요/)).toBeInTheDocument();
+  });
+
+  it("따로 정한 알림 메일은 로그인 메일로 되돌릴 수 있다", async () => {
+    const user = userEvent.setup();
+    const { dataAccess } = renderScreen({
+      email: { email: "alarm@example.com", accountEmail: "owner@example.com", pendingEmail: null, pendingExpiresAt: null },
+    });
+
+    expect(await screen.findByText(/받는 주소: alarm@example.com/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "로그인 메일로 되돌리기" }));
+
+    await waitFor(() => expect(dataAccess.resetEmail).toHaveBeenCalled());
+    expect(await screen.findByText(/받는 주소: owner@example.com/)).toBeInTheDocument();
   });
 
   it("이 기기 알림을 끄면 구독을 해제하고 서버에서도 지운다", async () => {
