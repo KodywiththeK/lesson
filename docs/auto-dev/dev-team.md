@@ -50,7 +50,7 @@
 | 로그인·권한·RLS | 카카오 로그인, 온보딩·가입 요청, 역할별 메뉴·권한, 플랫폼 관리자 인증 |
 | 개인정보 | 원생·보호자·선생님 정보를 더 받거나 더 보여 주기, 상담 보관 기간, 약관·개인정보처리방침 |
 | 알림 발송 | 푸시·메일 발송 조건과 내용, 방해 금지, 아침 브리핑, cron |
-| DB 변경 | `supabase/` 아래 모든 마이그레이션. 자동 개발은 마이그레이션을 쓰지 않는다 |
+| DB 변경 | `supabase/` 아래 마이그레이션. 다듬기·토대에서는 쓰지 않는다. **승인된 설계안의 기능 조각**은 마이그레이션 파일을 PR에 넣을 수 있고, PR 제목에 `⚠️ DB 적용 필요`와 단계별 적용 안내를 쓴다. 적용은 Kody가 한다 |
 | 패키지 추가·삭제 | 러너가 막는다. 필요하면 제안 |
 | 기능 문구의 방향 | 화면 이름·메뉴 이름 바꾸기. 오류 안내·빈 상태 문장 다듬기는 자율 |
 
@@ -87,7 +87,7 @@ privacy  terms  consultation  platform-admin/src/features/auth
 1. **급한 것**: [dev-backlog.md](dev-backlog.md) '이번 주 순서'에 "토대보다 먼저"라고 적힌 것.
 2. **토대**: dev-backlog의 T1 → T2 다음 조각. 끝난 조각은 main 커밋 꼬리말 `Auto-dev: T1-번호`로 본다.
 3. **OK된 기능**: `docs/auto-dev/designs/F번호-이름.md`가 main에 있으면(= OK) 남은 조각을 순서대로 한다. 끝난 조각은 `Auto-dev: F번호-조각번호`로 본다.
-4. **다음 설계안**: OK된 기능도, OK를 기다리는 설계안도 없으면 dev-backlog '남은 기능'의 다음 영역 설계안을 쓴다(아래).
+4. **다음 설계안**: OK를 기다리는 설계안이 없으면 [roadmap.md](roadmap.md) 순서(F1 → F5)대로 다음 영역 설계안을 쓴다(아래). F5는 조사 보고서다. OK된 기능 조각이 남아 있으면 그 조각이 먼저다.
 5. **다듬기·최적화**: dev-backlog '이번 주 순서' → 후보 목록 순. 같은 칸 안에서는 효과가 크고 위험이 작은 것 먼저. 우선순위는 **운영 실수 막기 > 직원 손 덜기 > 폰에서 쓰기 > 코드 건강 > 속도**.
 6. 이미 한 것(`git log origin/main --grep "Auto-dev:"`)과 열린 PR이 크게 건드리는 파일은 뺀다.
 7. 일하다 찾은 새 후보는 보고서 '다음 후보'에 쓴다. 일요일 회고에서 backlog로 옮긴다.
@@ -111,7 +111,9 @@ privacy  terms  consultation  platform-admin/src/features/auth
 
 ## 설계안 쓰기 (남은 기능)
 
-- dev-backlog '남은 기능'의 그 영역과 연결된 `docs/product/open-questions.md` 항목을 읽는다. Kody가 정한 범위를 넘지 않는다.
+- [roadmap.md](roadmap.md)의 그 영역(범위, 설계 때 할 것, 설계 때 물을 것)과 연결된 `docs/product/open-questions.md` 항목을 읽는다. Kody가 정한 범위를 넘지 않는다.
+- F3(어드민)은 `docs/engineering/platform-admin-plan.md`를 설계로 쓴다. 관리자 인증·2차 인증·대행 세션 경계는 Kody와 함께 하는 세션에서 만들므로 자동 개발은 만들지 않는다. 그 위의 화면 조각만 설계안으로 나눈다.
+- F5(계좌 연결)는 설계안 대신 조사 보고서(`designs/F5-bank-research.md`)를 쓴다. 칸은 roadmap.md에 있다.
 - `docs/auto-dev/designs/F번호-이름.md`에 쓰고 설계 브랜치에 커밋한다. 서비스 코드는 고치지 않는다. HTML 설계안(`날짜-design.html`)을 함께 만든다.
 - 칸: 무엇을·왜, 화면(원장·데스크·선생님), 데이터(새 표·칸, 개인정보), 권한, 나눠 만들 조각(하루 PR 하나 크기, 순서), 위험, **Kody가 정할 것**(번호, 많아야 5개).
 - 러너가 설계 PR을 승인 대기로 둔다. Kody가 [승인]하면 설계 PR이 main에 들어가고 그게 OK다. OK를 기다리는 설계안은 한 번에 하나만.
