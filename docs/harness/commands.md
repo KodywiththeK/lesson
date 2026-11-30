@@ -16,8 +16,11 @@
 - `pnpm test:run`: CI형 Vitest 단일 실행을 수행한다.
 - `pnpm test:watch`: Vitest watch 모드를 명시적으로 실행한다.
 - `pnpm test:components`: 컴포넌트 테스트 프로젝트만 실행한다.
-- `pnpm test:e2e`: Playwright E2E를 실행한다. 기본 포트는 `127.0.0.1:3107`이다.
+- `pnpm build:demo`: 데모 데이터(`NEXT_PUBLIC_E2E_DEMO=1`)로 production build를 만든다. `test:e2e`와 `screenshots`가 함께 쓴다.
+- `pnpm test:e2e`: 데모 빌드 뒤 Playwright E2E를 실행한다. 기본 포트는 `127.0.0.1:3107`이다.
 - `pnpm test:e2e:ui`: Playwright UI 모드로 디버깅한다.
+- `pnpm verify`: `lint` → `typecheck` → `test:run`을 차례로 실행한다. 자동 개발(`docs/auto-dev/dev-team.md`)의 커밋 전 기본 검증이다. 화면이 넓게 바뀌면 `pnpm test:e2e`를 더한다.
+- `pnpm screenshots`: 데모 데이터로 빌드한 뒤 메뉴의 모든 화면을 폰(375)·태블릿(768)·PC(1280) 폭으로 찍어 `.auto-dev-tmp/screenshots/<SHOTS_LABEL>/`(기본 `current`)에 저장한다. 검사가 아니라 사진만 찍는다(`playwright.screenshots.config.ts`, 포트 3108). 전후 비교는 `SHOTS_LABEL=before`·`after`로 두 번 찍는다. 대상 목록은 `src/lib/auto-dev/screenshot-targets.ts`가 메뉴에서 뽑는다.
 
 ## Supabase
 
