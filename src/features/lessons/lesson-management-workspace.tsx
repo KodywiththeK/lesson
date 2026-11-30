@@ -270,11 +270,10 @@ export function LessonManagementWorkspace({
     queryFn: () => fetchAcademyClosures(settingsClient!, academyId),
     enabled: Boolean(settingsClient),
   });
+  const profileClient = supabaseClientState?.client as unknown as AcademyProfileSupabaseClient | undefined;
   const academyProfile = useOperatingWeekdays(
     academyId,
-    settingsClient
-      ? () => fetchAcademyProfile(settingsClient as unknown as AcademyProfileSupabaseClient, academyId)
-      : null,
+    profileClient ? () => fetchAcademyProfile(profileClient, academyId) : null,
   );
   const operatingWeekdays = demoData?.operatingWeekdays ?? academyProfile.operatingWeekdays;
   const holidayQuery = useQuery({

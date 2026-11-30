@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ListStatusAlert } from "@/components/management/list-controls";
@@ -21,21 +21,17 @@ import {
 import {
   createAcademyProfileQueryOptions,
   saveAcademyProfile,
+  type AcademyProfileQueryOptions,
   type AcademyProfileSupabaseClient,
 } from "@/lib/api/academy-profile";
 import { queryKeys } from "@/lib/api/query-keys";
 import { toUserMessage } from "@/lib/errors/user-message";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type ProfileQueryOptions = {
-  queryKey: QueryKey;
-  queryFn: () => Promise<AcademyProfile>;
-};
-
 type AcademyProfileSettingsScreenProps = {
   academyId: string;
   /** 데모·테스트가 서버 대신 쓰는 읽기. 없으면 Supabase에서 읽는다. */
-  queryOptions?: ProfileQueryOptions;
+  queryOptions?: AcademyProfileQueryOptions;
   saveProfile?: (profile: AcademyProfile) => Promise<AcademyProfile>;
 };
 
@@ -57,10 +53,7 @@ export function AcademyProfileSettingsScreen({
     (supabase?.client
       ? createAcademyProfileQueryOptions(supabase.client, academyId)
       : failingQueryOptions(clientUnavailable));
-  const profileQuery = useQuery({
-    queryKey: resolvedQueryOptions.queryKey,
-    queryFn: resolvedQueryOptions.queryFn,
-  });
+  const profileQuery = useQuery(resolvedQueryOptions);
   const saveMutation = useMutation({
     mutationFn: (profile: AcademyProfile) => {
       if (saveProfile) return saveProfile(profile);
@@ -213,7 +206,7 @@ function isSameProfile(left: AcademyProfile, right: AcademyProfile) {
   return left.name === right.name && left.operatingWeekdays.join() === right.operatingWeekdays.join();
 }
 
-function failingQueryOptions(error: Error): ProfileQueryOptions {
+function failingQueryOptions(error: Error): AcademyProfileQueryOptions {
   return {
     queryKey: ["settings", "academy-profile", "unavailable"],
     queryFn: async () => {

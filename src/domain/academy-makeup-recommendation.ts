@@ -1,8 +1,9 @@
+import { WEEKDAY_LABELS } from "./academy-profile";
+
 /** 결석일 다음 날부터 이 일수 안에서 보강일을 추천한다. */
 export const MAKEUP_RECOMMENDATION_WINDOW_DAYS = 14;
 export const MAKEUP_RECOMMENDATION_LIMIT = 5;
 
-const WEEKDAY_LABELS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type MakeupDateRecommendation = {

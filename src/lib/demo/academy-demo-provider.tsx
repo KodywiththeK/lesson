@@ -106,6 +106,7 @@ import {
 import type { CardFeeRate } from "@/domain/card-fee";
 
 import type { AcademyProfile } from "@/domain/academy-profile";
+import type { AcademyProfileQueryOptions } from "@/lib/api/academy-profile";
 
 import { archiveDemoCardFeeRate, saveDemoCardFeeRate } from "./academy-demo-card-fee";
 import { readDemoAcademyProfile, saveDemoAcademyProfile } from "./academy-demo-profile";
@@ -138,10 +139,7 @@ type DemoAcademyContextValue = {
     queryKey: readonly unknown[];
     queryFn: () => Promise<LessonTicketRefundPolicy>;
   };
-  createAcademyProfileQueryOptions: (academyId: string) => {
-    queryKey: readonly unknown[];
-    queryFn: () => Promise<AcademyProfile>;
-  };
+  createAcademyProfileQueryOptions: (academyId: string) => AcademyProfileQueryOptions;
   saveAcademyProfile: (profile: AcademyProfile) => Promise<AcademyProfile>;
   registerPrivateLesson: (input: RegisterPrivateLessonEventInput) => Promise<void>;
   markPrivateLessonAttendance: (
@@ -364,7 +362,11 @@ export function DemoAcademyProvider({ children }: { children: ReactNode }) {
       },
       async saveAcademyProfile(input) {
         const { profile } = saveDemoAcademyProfile(state, input);
-        commitState((current) => saveDemoAcademyProfile(current, input).state);
+        commitState((current) => ({
+          ...current,
+          academyName: profile.name,
+          operatingWeekdays: profile.operatingWeekdays,
+        }));
 
         return profile;
       },

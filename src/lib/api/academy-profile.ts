@@ -61,10 +61,16 @@ export async function saveAcademyProfile(
   return toAcademyProfile(data);
 }
 
+/** 설정 화면과 데모가 같이 쓰는 읽기 모양. */
+export type AcademyProfileQueryOptions = {
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<AcademyProfile>;
+};
+
 export function createAcademyProfileQueryOptions(
   supabase: AcademyProfileSupabaseClient,
   academyId: string,
-) {
+): AcademyProfileQueryOptions {
   return {
     queryKey: queryKeys.settings.academyProfile(academyId),
     queryFn: () => fetchAcademyProfile(supabase, academyId),
