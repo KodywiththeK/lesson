@@ -33,3 +33,20 @@
 2. `/simplify`를 실행해 재사용·단순화·효율·추상화 수준을 점검하고 고친 뒤 영향받은 테스트를 다시 돌린다. 절차는 `docs/engineering/code-quality.md`의 "마지막 simplify 필수 규칙"과 `docs/harness/git-workflow.md`를 따른다.
 3. evidence(`docs/harness/evidence/`, 템플릿은 `docs/harness/evidence-template.md`)에 변경, 테스트·Red 확인, 검증 결과, `가독성`·`예측 가능성`·`응집도`·`결합도`·`simplify 결과`, 남은 위험을 한국어로 남긴다.
 4. 커밋은 사용자가 요청할 때만 한다. 요청받으면 논리 단위로 나누고 `type(scope): 한국어 요약` 형식을 쓴다(`docs/harness/git-workflow.md`). 생성물, `.env*.local`, 원본 PDF, `test-results`는 stage하지 않는다.
+
+## 브랜드 문서 (whats-your-dream)
+
+lesson(음악학원 관리 시스템)은 **What's Your Dream의 상품이 아니다.** 브랜드 자금을 댈 수 있는 수익 프로젝트다(2026-11-27). 그래서 브랜드 문서를 읽을 일은 적다. 브랜드 기준과 제품 결정은 옆 폴더의 **whats-your-dream** 저장소에 있다.
+
+- 위치: `../../whats-your-dream/` (집 맥 `~/wyd/`, 회사 맥 `~/work/` 모두 이 상대 경로). 작업 폴더가 git worktree라서 이 경로에 없으면 `~/wyd/whats-your-dream`(집 맥)이나 `~/work/whats-your-dream`(회사 맥)을 본다. 둘 다 없으면 Kody에게 묻는다.
+- **Kody가 시키지 않아도** 아래 상황이면 해당 파일을 먼저 읽고 판단한다. 폴더를 통째로 읽지 않고, 필요한 파일만 Grep·Read로 본다.
+- 읽기만 한다. whats-your-dream의 파일은 고치거나 커밋하지 않는다.
+- 브랜드 문서와 요청·코드가 다르면: 무엇을·왜(제품·브랜드 판단)는 브랜드 문서가 먼저, 어떻게(구현)는 이 레포 문서가 먼저다. 애매하면 만들지 말고 Kody에게 묻는다.
+- 브랜드 문서에 반영할 것이 생기면 [BRAND-INBOX.md](BRAND-INBOX.md)에 한 줄 적고 작업과 같이 커밋한다. 최종 보고에도 한 줄로 알린다. 일을 시작할 때 열린 항목이 이미 반영됐으면 `[x]`로 바꾼다.
+- lesson의 학원·원생·고객 정보는 BRAND-INBOX에도 쓰지 않는다.
+
+| 이럴 때 | 읽을 것 (`../../whats-your-dream/` 기준) |
+| --- | --- |
+| 일정·우선순위가 브랜드 일과 겹칠 때 (Kody는 평일 저녁에만 시간이 있다) | `docs/ssot/action-plan.md`, `SSOT.md` |
+| lesson 이야기를 브랜드 콘텐츠·자료로 쓰자는 생각이 들 때 | `CLAUDE.md` '경계': lesson은 브랜드에서 다루지 않는다. 학원·원생·고객 정보는 whats-your-dream에 옮기지 않는다 |
+| 브랜드 쪽 도구·자동화(러너, 검사)를 참고하고 싶을 때 | `ops/README.md` (참고만, 이 레포 규칙이 먼저) |
