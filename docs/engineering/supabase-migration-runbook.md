@@ -35,6 +35,15 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-12-01 원생 요일 변경 적용일 — 2026-12-01 운영 적용 완료
+
+- 파일: `20261202000000_student_schedule_effective_date.sql`
+  - `student_instruments.schedule_effective_from` 추가
+  - `update_student_profile_from_date`: 시간표가 그대로면 다시 만들지 않음, 바뀌면 적용일은 오늘 이후만, 미래 적용일이면 옛 시리즈를 전날까지 유지, 적용일 기록
+- 적용 결과(2026-12-01)
+  - 적용 전: 운영 함수 본문 md5가 기준 migration(`20261020090600`)과 같음을 확인. `--dry-run` 대상 1건.
+  - 적용 후(읽기 전용 조회): 원격 이력 마지막 `20261202000000`. 칸(date) 추가, 함수에 `v_schedule_changed` 반영, `authenticated` 직접 실행 불가 유지, 기존 행의 적용일은 모두 비어 있음(데이터 변경 없음).
+
 ## 2026-12-01 학원레슨 다른 달 이동 — 2026-12-01 운영 적용 완료
 
 - 파일: `20261201100000_cross_month_lesson_move.sql`
