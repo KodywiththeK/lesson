@@ -437,6 +437,20 @@ describe("학원 레슨표 결석인원과 결석 사유서", () => {
     expect(within(sheet).getByLabelText("보강일")).toBeEnabled();
   });
 
+  it("학원 운영 요일에 토요일이 있으면 토요일도 보강일로 추천한다", async () => {
+    const user = userEvent.setup();
+    renderAcademy({ demoData: { ...demoLessonWorkspaceData, operatingWeekdays: [1, 2, 3, 4, 5, 6] } });
+
+    const sheet = await openResolutionDialog(user);
+    await user.click(within(sheet).getByRole("radio", { name: "보강" }));
+
+    const recommendations = within(sheet).getByRole("radiogroup", { name: "추천 보강일" });
+    expect(
+      within(recommendations).getAllByRole("radio").map((option) => option.getAttribute("aria-label")),
+    // 8/22(토)는 토요일 정규 원생이 있어 뒤로 밀리고, 0명인 8/29(토)가 들어온다.
+    ).toEqual(["8/24 (월) · 0명", "8/25 (화) · 0명", "8/26 (수) · 0명", "8/27 (목) · 0명", "8/29 (토) · 0명"]);
+  });
+
   it("추천 기준 안내 아이콘을 누르면 세 가지 기준을 알려 준다", async () => {
     const user = userEvent.setup();
     renderAcademy();
@@ -817,6 +831,18 @@ describe("학원 레슨표 요일별 인원확인", () => {
     await user.click(screen.getByRole("button", { name: "학원 레슨 캘린더 다음 달" }));
 
     expect(screen.getByRole("button", { name: /요일별 인원확인/ })).toHaveTextContent("전체 0명");
+  });
+
+  it("학원 운영 요일에 토요일이 있으면 토요일 정규 일정도 센다", async () => {
+    const user = userEvent.setup();
+    renderAcademy({ demoData: { ...demoLessonWorkspaceData, operatingWeekdays: [1, 2, 3, 4, 5, 6] } });
+
+    const trigger = screen.getByRole("button", { name: /요일별 인원확인/ });
+    expect(trigger).toHaveTextContent("전체 4명");
+    await user.click(trigger);
+
+    expect(screen.getAllByRole("group")).toHaveLength(6);
+    expect(screen.getByRole("group", { name: "토요일 1명" })).toHaveTextContent("강도현");
   });
 
   it("조회만 가능한 선생님도 요일별 인원확인은 볼 수 있다", () => {

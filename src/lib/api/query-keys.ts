@@ -242,7 +242,12 @@ export const queryKeys = {
     month: (academyId: string, month: string) =>
       [...queryKeys.academy(academyId), "lesson-workspace", month] as const,
   },
+  /** 로그인한 사람의 지금 학원(이름·역할). 앱 셸의 학원 이름이 여기서 온다. */
+  currentAcademy: () => ["current-academy"] as const,
   settings: {
+    /** 학원 이름·운영 요일. 학원 멤버 누구나 읽는다. */
+    academyProfile: (academyId: string) =>
+      [...queryKeys.academy(academyId), "settings", "academy-profile"] as const,
     lessonTicketRefundPolicy: (academyId: string) =>
       [...queryKeys.academy(academyId), "settings", "lesson-ticket-refund-policy"] as const,
     cardFeeRates: (academyId: string) =>

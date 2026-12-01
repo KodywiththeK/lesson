@@ -27,7 +27,7 @@ import { siteTagline } from "@/app/seo";
 import { OnboardingScreen } from "./onboarding-screen";
 import { EmailSignInForm } from "./email-sign-in-form";
 
-const currentAcademyQueryKey = ["current-academy"] as const;
+const currentAcademyQueryKey = queryKeys.currentAcademy();
 const selectedAcademyStorageKey = "selected-academy-id";
 
 const testAcademyContext: CurrentAcademyContext = {

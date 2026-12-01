@@ -19,7 +19,8 @@ type RenderWorkspaceOptions = {
 };
 
 const AUGUST_TEACHER_SCHEDULE_MESSAGE = [
-  "[더 클래식 음악학원]",
+  // 머리말은 지금 학원 이름(화면에 넘긴 academyName)이다.
+  "[더 클래식]",
   "",
   "안녕하세요, 음악학원입니다",
   "8월 선생님 스케줄표 입니다",

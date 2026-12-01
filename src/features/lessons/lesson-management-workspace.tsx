@@ -87,6 +87,8 @@ import {
   type UpdateLessonCalendarMemoInput,
 } from "@/lib/api/lesson-memos";
 import { queryKeys } from "@/lib/api/query-keys";
+import { fetchAcademyProfile, type AcademyProfileSupabaseClient } from "@/lib/api/academy-profile";
+import { useOperatingWeekdays } from "@/features/settings/use-operating-weekdays";
 import {
   fetchAcademyClosures, fetchAcademyInstrumentColors,
   type LessonCalendarSettingsClient,
@@ -268,6 +270,12 @@ export function LessonManagementWorkspace({
     queryFn: () => fetchAcademyClosures(settingsClient!, academyId),
     enabled: Boolean(settingsClient),
   });
+  const profileClient = supabaseClientState?.client as unknown as AcademyProfileSupabaseClient | undefined;
+  const academyProfile = useOperatingWeekdays(
+    academyId,
+    profileClient ? () => fetchAcademyProfile(profileClient, academyId) : null,
+  );
+  const operatingWeekdays = demoData?.operatingWeekdays ?? academyProfile.operatingWeekdays;
   const holidayQuery = useQuery({
     queryKey: ["korean-holidays", selectedMonth],
     queryFn: async (): Promise<KoreanHoliday[]> => {
@@ -466,7 +474,7 @@ export function LessonManagementWorkspace({
   const selectedPrivateMemoTargets = toPrivateMemoTargetOptions(datePrivateLessons);
   const monthlyAcademyAbsences = buildMonthlyAcademyAbsences(academyTableRows, selectedMonth);
   const monthlyPrivateAbsences = buildMonthlyPrivateAbsences(privateLessons, selectedMonth);
-  const weekdaySummary = buildWeekdayAttendanceSummary(academyTableRows, selectedMonth);
+  const weekdaySummary = buildWeekdayAttendanceSummary(academyTableRows, selectedMonth, operatingWeekdays);
   const privateRegistrationOptions =
     initialWorkspaceData.privateRegistrationOptions;
   const registrationOptionsQueryFactory = useMemo(
@@ -805,13 +813,14 @@ export function LessonManagementWorkspace({
     enabled: Boolean(attendeeCountsClient && nextMonthToCount),
   });
   const makeupRecommendations =
-      resolutionDraft && (!attendeeCountsClient || currentMonthReadiness.data === true) && (!nextMonthToCount || !attendeeCountsClient || nextMonthAttendeeCounts.isSuccess)
+      resolutionDraft && !academyProfile.isLoading && (!attendeeCountsClient || currentMonthReadiness.data === true) && (!nextMonthToCount || !attendeeCountsClient || nextMonthAttendeeCounts.isSuccess)
         ? recommendMakeupDates({
             absentDate: resolutionDraft.row.date,
             regularWeekdays: findRegularWeekdays(
               academyTableRows,
               resolutionDraft.row.studentId,
             ),
+            operatingWeekdays,
             attendeeCountByDate: {
               ...countAttendeesByDate(academyTableRows),
               ...nextMonthAttendeeCounts.data,
@@ -1308,7 +1317,7 @@ export function LessonManagementWorkspace({
       <AcademyAbsenceResolutionDialog
         draft={resolutionDraft}
         recommendations={makeupRecommendations}
-        recommendationsLoading={Boolean(attendeeCountsClient && (currentMonthReadiness.isLoading || (nextMonthToCount && nextMonthAttendeeCounts.isLoading)))}
+        recommendationsLoading={academyProfile.isLoading || Boolean(attendeeCountsClient && (currentMonthReadiness.isLoading || (nextMonthToCount && nextMonthAttendeeCounts.isLoading)))}
         recommendationError={Boolean(attendeeCountsClient && (currentMonthReadiness.isError || currentMonthReadiness.data === false || nextMonthAttendeeCounts.isError))}
         onRetryRecommendations={() => {
           if (currentMonthReadiness.isError || currentMonthReadiness.data === false) {
@@ -1439,6 +1448,7 @@ export function LessonManagementWorkspace({
       ) : null}
 
       <ScheduleDialog
+        academyName={academyName}
         open={scheduleOpen}
         lessons={privateLessons}
         registrationOptions={privateRegistrationOptions}

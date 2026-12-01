@@ -1,4 +1,6 @@
+import type { AcademyProfile } from "@/domain/academy-profile";
 import type { BookOrder } from "@/domain/book-order";
+import { fetchAcademyProfile } from "@/lib/api/academy-profile";
 import type { CardFeeChoice, CardFeeRate } from "@/domain/card-fee";
 import type { TuitionPaymentMethod } from "@/domain/tuition-income";
 import { receiveBookOrder, fetchBookOrders } from "@/lib/api/book-orders";
@@ -40,6 +42,8 @@ export type TodayTaskProcessing = {
   registerLessonTicket: (input: RegisterLessonTicketInput) => Promise<void>;
   /** 그 달의 날짜별 등원 인원. 공휴일 자료가 준비되지 않았으면 실패한다(보강 추천 없이 직접 입력). */
   loadAttendeeCounts: (month: string) => Promise<Record<string, number>>;
+  /** 학원 이름·운영 요일. 보강일 추천은 운영 요일만 후보로 삼는다. */
+  loadAcademyProfile: () => Promise<AcademyProfile>;
   resolveAbsence: (input: WithoutAcademy<ResolveAcademyLessonAbsenceInput>) => Promise<void>;
 };
 
@@ -68,6 +72,7 @@ export function createSupabaseTaskProcessing(academyId: string): TodayTaskProces
     },
     loadAttendeeCounts: (month) =>
       fetchPreparedAttendeeCounts(clientFor<typeof fetchPreparedAttendeeCounts>(), { academyId, month }),
+    loadAcademyProfile: () => fetchAcademyProfile(clientFor<typeof fetchAcademyProfile>(), academyId),
     resolveAbsence: async (input) => {
       await resolveAcademyLessonAbsence(clientFor<typeof resolveAcademyLessonAbsence>(), { academyId, ...input });
     },

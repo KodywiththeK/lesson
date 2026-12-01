@@ -26,6 +26,17 @@ function lesson(
 }
 
 describe("formatTeacherMonthScheduleMessage", () => {
+  it("머리말은 넘겨받은 학원 이름을 쓰고 다른 안내 문장은 그대로 둔다", () => {
+    const message = formatTeacherMonthScheduleMessage({
+      academyName: "두 번째 예시학원",
+      lessons: [lesson("a", "백서희", "2026-11-04T16:00:00+09:00")],
+      teacherId: "teacher-1",
+      month: "2026-11",
+    });
+
+    expect(message.split("\n").slice(0, 3)).toEqual(["[두 번째 예시학원]", "", "안녕하세요, 음악학원입니다"]);
+  });
+
   it("날짜별로 묶어 안내 문구와 함께 문자 양식을 만든다", () => {
     const lessons = [
       lesson("c", "이유나", "2026-11-10T16:50:00+09:00"),
@@ -35,10 +46,10 @@ describe("formatTeacherMonthScheduleMessage", () => {
     ];
 
     expect(
-      formatTeacherMonthScheduleMessage({ lessons, teacherId: "teacher-1", month: "2026-11" }),
+      formatTeacherMonthScheduleMessage({ academyName: "예시 음악학원", lessons, teacherId: "teacher-1", month: "2026-11" }),
     ).toBe(
       [
-        "[더 클래식 음악학원]",
+        "[예시 음악학원]",
         "",
         "안녕하세요, 음악학원입니다",
         "11월 선생님 스케줄표 입니다",
@@ -63,7 +74,7 @@ describe("formatTeacherMonthScheduleMessage", () => {
       lesson("cancelled", "이유나", "2026-11-05T16:00:00+09:00", { status: "cancelled" }),
     ];
 
-    const message = formatTeacherMonthScheduleMessage({ lessons, teacherId: "teacher-1", month: "2026-11" });
+    const message = formatTeacherMonthScheduleMessage({ academyName: "예시 음악학원", lessons, teacherId: "teacher-1", month: "2026-11" });
 
     expect(message).toContain("11/4 백서희 16:00 바이올린");
     expect(message).not.toContain("김예인");
@@ -81,7 +92,7 @@ describe("formatTeacherMonthScheduleMessage", () => {
       lesson("midnight", "박서아", "2026-10-31T15:30:00.000Z"),
     ];
 
-    const message = formatTeacherMonthScheduleMessage({ lessons, teacherId: "teacher-1", month: "2026-11" });
+    const message = formatTeacherMonthScheduleMessage({ academyName: "예시 음악학원", lessons, teacherId: "teacher-1", month: "2026-11" });
 
     expect(message).toContain("11/1 박서아 00:30 바이올린");
     expect(message.indexOf("김예인")).toBeLessThan(message.indexOf("조이안"));
@@ -90,7 +101,7 @@ describe("formatTeacherMonthScheduleMessage", () => {
 
   it("해당 월 일정이 없으면 안내 문구만 돌려준다", () => {
     expect(
-      formatTeacherMonthScheduleMessage({ lessons: [], teacherId: "teacher-1", month: "2026-11" }),
+      formatTeacherMonthScheduleMessage({ academyName: "예시 음악학원", lessons: [], teacherId: "teacher-1", month: "2026-11" }),
     ).toBe("해당 월에 등록된 레슨이 없습니다.");
   });
 });

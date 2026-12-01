@@ -11,6 +11,8 @@ export type LessonWorkspaceDemoData = {
   academySheets: DailyAcademyAttendanceSheet[];
   privateLessons: PrivateLesson[];
   instrumentColors?: AcademyInstrumentColor[];
+  /** 학원 운영 요일. 없으면 서버 설정을 읽고, 그것도 없으면 월~금이다. */
+  operatingWeekdays?: readonly number[];
   hiddenCalendarEvents?: Array<{
     id: string;
     instrumentId?: string;

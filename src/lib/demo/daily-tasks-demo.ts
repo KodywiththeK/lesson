@@ -1,3 +1,4 @@
+import { DEFAULT_OPERATING_WEEKDAYS } from "@/domain/academy-profile";
 import type { DailyTaskSource, DailyTaskState } from "@/domain/daily-tasks";
 import { addDays } from "@/domain/finance-date";
 import type { BookOrder } from "@/domain/book-order";
@@ -160,6 +161,7 @@ export function createDemoDailyTasks(today: string): { dataAccess: TodayTasksDat
         source = { ...source, lessonTickets: source.lessonTickets.filter((item) => item.studentId !== studentId) };
       },
       loadAttendeeCounts: async () => ({}),
+      loadAcademyProfile: async () => ({ name: "더 클래식", operatingWeekdays: [...DEFAULT_OPERATING_WEEKDAYS] }),
       resolveAbsence: async ({ sourceLessonEventId }) => {
         source = {
           ...source,
