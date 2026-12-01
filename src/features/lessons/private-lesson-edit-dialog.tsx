@@ -26,7 +26,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { getClosuresOnDate, type AcademyClosure } from "@/domain/academy-closure";
-import type { PrivateLessonRegistrationTeacherOption, UpdatePrivateLessonEventInput } from "@/lib/api/private-lessons";
+import type {
+  EditPrivateLessonInput,
+  PrivateLessonHalfChange,
+  PrivateLessonRegistrationTeacherOption,
+} from "@/lib/api/private-lessons";
 import { toSeoulDate, toSeoulHourMinute, toSeoulIsoOffset } from "@/features/lessons/workspace-helpers";
 
 const EDIT_STEPS = ["날짜", "악기", "원생", "선생님", "시간"];
@@ -36,7 +40,8 @@ const EDIT_STEPS = ["날짜", "악기", "원생", "선생님", "시간"];
  * 원생·악기는 연결된 회차권 때문에 보여 주기만 하고, 같은 선생님의 다른 원생 레슨과 겹치면 등록처럼 막는다.
  */
 export function PrivateLessonEditDialog({
-  lesson, teachers, existingLessons = [], initialDate, closures = [], isSaving, onClose, onSave, onDelete,
+  lesson, teachers, existingLessons = [], initialDate, closures = [], canChangeHalfSession = false,
+  isSaving, onClose, onSave, onDelete,
 }: {
   lesson: PrivateLesson;
   teachers: PrivateLessonRegistrationTeacherOption[];
@@ -44,20 +49,26 @@ export function PrivateLessonEditDialog({
   existingLessons?: PrivateLesson[];
   initialDate?: string;
   closures?: AcademyClosure[];
+  /** 서버에서 반 회차를 나누거나 되돌릴 수 있을 때만 켠다(데모에서는 끈다). */
+  canChangeHalfSession?: boolean;
   isSaving: boolean;
   onClose: () => void;
-  onSave: (input: UpdatePrivateLessonEventInput) => void;
+  onSave: (input: EditPrivateLessonInput) => void;
   onDelete: () => void;
 }) {
   const [date, setDate] = useState(initialDate ?? toSeoulDate(lesson.startAt));
   const [startTime, setStartTime] = useState(toSeoulHourMinute(lesson.startAt));
   const [teacherId, setTeacherId] = useState(lesson.teacherId);
-  const [minutesText, setMinutesText] = useState(
-    String(Math.round((Date.parse(lesson.endAt) - Date.parse(lesson.startAt)) / 60_000)),
-  );
+  const originalMinutes = Math.round((Date.parse(lesson.endAt) - Date.parse(lesson.startAt)) / 60_000);
+  const [minutesText, setMinutesText] = useState(String(originalMinutes));
   const [reason, setReason] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [closureConfirmed, setClosureConfirmed] = useState(false);
+  // 반 회차: 일반 수업은 "반으로 나누기"(+ 나머지 반 일정 선택), 반 회차 수업은 "일반 1회로 되돌리기".
+  const [halfToggled, setHalfToggled] = useState(false);
+  const [withSecond, setWithSecond] = useState(false);
+  const [secondDate, setSecondDate] = useState("");
+  const [secondStartTime, setSecondStartTime] = useState("");
   const matchingClosures = getClosuresOnDate(closures, date);
   const lessonMinutes = parseLessonMinutes(minutesText);
   const minutesErrorId = useId();
@@ -77,8 +88,29 @@ export function PrivateLessonEditDialog({
         },
       )
     : undefined;
+  // 나머지 반 회차 일정은 "반으로 나누기"를 켰고 "일정도 잡기"를 골랐을 때만 쓴다.
+  const schedulesSecond = halfToggled && !lesson.halfSession && withSecond;
+  const secondStartAt = schedulesSecond && secondDate && secondStartTime ? `${secondDate}T${secondStartTime}` : "";
+  const secondEndAt = secondStartAt && lessonMinutes ? addMinutesToDateTime(secondStartAt, lessonMinutes) : "";
   const canSave = Boolean(startAt && endAt && teacherId) && !conflictNotice && !isSaving &&
-    (matchingClosures.length === 0 || closureConfirmed);
+    (matchingClosures.length === 0 || closureConfirmed) && (!schedulesSecond || Boolean(secondEndAt));
+
+  function buildHalfChange(): PrivateLessonHalfChange | undefined {
+    if (!halfToggled) return undefined;
+    if (lesson.halfSession) return { kind: "merge" };
+    return {
+      kind: "split",
+      second: secondEndAt ? { startAt: toSeoulIsoOffset(secondStartAt), endAt: toSeoulIsoOffset(secondEndAt) } : undefined,
+    };
+  }
+
+  /** 나누기를 켜면 이 수업 길이를 절반으로 줄여 둔다(직접 고칠 수 있다). 끄면 원래 길이로 돌린다. */
+  function toggleHalf(checked: boolean) {
+    setHalfToggled(checked);
+    if (!lesson.halfSession) {
+      setMinutesText(String(checked ? Math.max(MIN_LESSON_MINUTES, Math.round(originalMinutes / 2)) : originalMinutes));
+    }
+  }
 
   return (
     <>
@@ -121,6 +153,34 @@ export function PrivateLessonEditDialog({
               <Label className="grid gap-1"><span>종료 시간</span><Input aria-label="종료 시간" readOnly value={endAt ? endAt.slice(11, 16) : ""} placeholder="자동 계산" /></Label>
             </div>
             {conflictNotice ? <p className="text-sm font-medium text-destructive" role="alert">{conflictNotice}</p> : null}
+            {canChangeHalfSession ? (
+              <div className="grid gap-2 rounded-md border border-border bg-muted/30 p-3 text-sm">
+                <Label className="flex items-center gap-2">
+                  <Checkbox checked={halfToggled} onCheckedChange={(checked) => toggleHalf(checked === true)} />
+                  {lesson.halfSession ? "일반 1회로 되돌리기" : "이 수업 회차를 반으로 나누기"}
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {lesson.halfSession
+                    ? "나머지 반 회차를 아직 예약·사용하지 않았을 때만 다시 일반 1회로 합칠 수 있어요."
+                    : "이 수업이 쓰는 1회를 반 회차 2개로 나눠요. 이 수업은 반 회차 하나를 쓰고, 나머지 반 회차는 남아요. 급여와 환불은 1회의 절반으로 계산해요."}
+                </p>
+                {halfToggled && !lesson.halfSession ? (
+                  <>
+                    <Label className="flex items-center gap-2">
+                      <Checkbox checked={withSecond} onCheckedChange={(checked) => setWithSecond(checked === true)} />
+                      나머지 반 회차 일정도 잡기
+                    </Label>
+                    {withSecond ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Label className="grid gap-1"><span>날짜</span><DateField aria-label="나머지 반 회차 날짜" value={secondDate} onValueChange={setSecondDate} /></Label>
+                        <Label className="grid gap-1"><span>시작 시간</span><TimeField aria-label="나머지 반 회차 시작 시간" value={secondStartTime} onValueChange={setSecondStartTime} /></Label>
+                        <p className="text-xs text-muted-foreground sm:col-span-2">이 수업과 같은 선생님·같은 길이({lessonMinutes ?? "-"}분)로 잡아요. 비워 두면 나중에 개인레슨 등록에서 ‘반 회차로 사용’으로 잡을 수 있어요.</p>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             <Label className="grid gap-1"><span>수정 사유 (선택)</span><Textarea aria-label="수정 사유" value={reason} onChange={(event) => setReason(event.target.value)} /></Label>
           </div>
           <DialogFooter>
@@ -129,6 +189,7 @@ export function PrivateLessonEditDialog({
             <Button type="button" disabled={!canSave} onClick={() => onSave({
               academyId: lesson.academyId, eventId: lesson.id, teacherId,
               startAt: toSeoulIsoOffset(startAt), endAt: toSeoulIsoOffset(endAt), reason,
+              halfChange: buildHalfChange(),
             })}>수정 저장</Button>
           </DialogFooter>
         </DialogContent>
