@@ -208,6 +208,26 @@ describe("월간 레슨 캘린더", () => {
     }
   });
 
+  it.each(["academy", "private"] as const)("%s 달력은 앞뒤 달의 흐린 날짜에 놓아도 그 날짜로 옮긴다", (variant) => {
+    const onMoveEvent = vi.fn();
+    render(<LessonMonthCalendar ariaLabel="레슨 달력" selectedDate="2026-10-16"
+      events={[{ ...events[1], id: "edge", movable: true }]} memoCounts={new Map()} variant={variant}
+      onChangeMonth={vi.fn()} onSelectDate={vi.fn()} onMoveEvent={onMoveEvent} />);
+    const chip = screen.getByRole("gridcell", { name: "2026-10-16" }).querySelector("[draggable]");
+    const target = screen.getByRole("gridcell", { name: "2026-11-01" });
+    const dragData = new Map<string, string>();
+    const dataTransfer = {
+      setData: (type: string, value: string) => dragData.set(type, value),
+      getData: (type: string) => dragData.get(type) ?? "",
+      effectAllowed: "none", dropEffect: "none",
+    };
+    fireEvent.dragStart(chip!, { dataTransfer });
+    fireEvent.dragOver(target, { dataTransfer });
+    fireEvent.drop(target, { dataTransfer });
+
+    expect(onMoveEvent).toHaveBeenCalledExactlyOnceWith("edge", "2026-11-01");
+  });
+
   it.each(["academy", "private"] as const)("%s 달력의 확대 패널에서 네 번째 일정을 다른 날짜로 끌어 옮긴다", (variant) => {
     vi.useFakeTimers();
     try {

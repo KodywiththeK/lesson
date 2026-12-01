@@ -35,6 +35,17 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-12-01 학원레슨 다른 달 이동 — 2026-12-01 운영 적용 완료
+
+- 파일: `20261201100000_cross_month_lesson_move.sql`
+  - `move_academy_lesson_event`: 같은 달 검사 제거, null 시간 = 시간 미정, 달이 바뀌면 원래·옮길 달 급여 지급 완료 검사
+  - `update_private_lesson_event`: 달이나 선생님이 바뀌면 원래·새 급여 달 지급 완료 검사
+  - `private.assert_salary_month_open`: 공통 검사(`authenticated` 실행 불가)
+- 적용 결과(2026-12-01)
+  - 적용 전: 운영의 두 함수 본문 md5가 기준 migration(`20261016090000`, `20261026130428`)과 같음을 확인. `--dry-run` 대상 1건.
+  - 적용 후(읽기 전용 조회): 원격 이력 마지막 `20261201100000`. 검사 함수 1개, 이동 함수에서 같은 달 문구 없음, 두 RPC 모두 지급 검사 포함. `authenticated`는 이동 RPC 실행 가능·검사 함수 실행 불가, `anon`은 이동 RPC 실행 불가.
+- CLI 3.x 메모: `db push`·`migration list`·`db query`는 기본이 로컬이다. 운영은 `--remote=<project-ref>`를 붙이고, 조회는 `db query --read-only`를 쓴다.
+
 ## 2026-11-30 원천징수 미포함 지급 · 알림 받을 메일 — 2026-11-30 운영 적용 완료
 
 - 파일

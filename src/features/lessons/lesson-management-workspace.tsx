@@ -36,7 +36,6 @@ import {
 import { buildWeekdayAttendanceSummary } from "@/domain/academy-weekday-summary";
 import { compareKoreanNames } from "@/domain/common-list";
 import { getDefaultInstrumentColor } from "@/domain/instrument-color";
-import type { KoreanHoliday } from "@/domain/korean-holiday";
 import {
   buildMonthlyAcademyAbsences,
   buildMonthlyPrivateAbsences,
@@ -76,6 +75,7 @@ import {
   fetchPreparedAttendeeCounts,
   type CreateAcademyLessonEventInput,
   type LessonWorkspaceSupabaseClient,
+  fetchKoreanHolidays,
 } from "@/lib/api/lesson-workspace";
 import {
   createLessonCalendarMemo,
@@ -142,6 +142,8 @@ import {
   getTodayDate,
   toSeoulDate,
   toSeoulHourMinute,
+  createMoveLessonDraft,
+  invalidateMovedLessonMonths,
 } from "@/features/lessons/workspace-helpers";
 import {
   getLessonMemosForDate,
@@ -278,12 +280,7 @@ export function LessonManagementWorkspace({
   const operatingWeekdays = demoData?.operatingWeekdays ?? academyProfile.operatingWeekdays;
   const holidayQuery = useQuery({
     queryKey: ["korean-holidays", selectedMonth],
-    queryFn: async (): Promise<KoreanHoliday[]> => {
-      const response = await fetch(`/api/holidays?month=${selectedMonth}`, { method: "POST" });
-      if (!response.ok) throw new Error("공휴일 자료를 불러오지 못했습니다. 다시 시도해 주세요.");
-      const data = await response.json() as { holidays: KoreanHoliday[] };
-      return data.holidays;
-    },
+    queryFn: () => fetchKoreanHolidays(selectedMonth),
     enabled: !demoData,
     retry: false,
   });
@@ -397,6 +394,14 @@ export function LessonManagementWorkspace({
   const [moveLessonDraft, setMoveLessonDraft] = useState<MoveLessonDraft | null>(
     null,
   );
+  // 다른 달로 옮길 때는 옮길 달의 공휴일을 따로 읽는다(같은 달이면 위 조회와 같은 캐시).
+  const moveTargetMonth = moveLessonDraft?.targetDate.slice(0, 7) ?? selectedMonth;
+  const moveTargetHolidayQuery = useQuery({
+    queryKey: ["korean-holidays", moveTargetMonth],
+    queryFn: () => fetchKoreanHolidays(moveTargetMonth),
+    enabled: !demoData && Boolean(moveLessonDraft),
+    retry: false,
+  });
   const [deleteLessonDraft, setDeleteLessonDraft] =
     useState<DeleteLessonDraft | null>(null);
   const academyEvents = useMemo(
@@ -572,7 +577,8 @@ export function LessonManagementWorkspace({
           startAt: input.startAt, endAt: input.endAt,
         } : lesson));
       setPrivateEditDraft(null);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.lessonWorkspace.month(academyId, selectedMonth) });
+      // 다른 달로 옮겼으면 옮긴 달의 시간표와 급여도 새로 읽는다.
+      invalidateMovedLessonMonths(queryClient, academyId, [selectedMonth, toSeoulDate(input.startAt).slice(0, 7)]);
       toast.success("개인레슨 일정을 수정했습니다.");
     },
     onError: (error) => toast.error("개인레슨 일정 수정에 실패했습니다.", { description: toUserMessage(error) }),
@@ -854,13 +860,7 @@ export function LessonManagementWorkspace({
       return;
     }
 
-    setMoveLessonDraft({
-      row,
-      targetDate: row.date,
-      startTime: row.startTime,
-      endTime: row.endTime,
-      reason: "",
-    });
+    setMoveLessonDraft(createMoveLessonDraft(row));
   };
   const requestAcademyDelete = (row: DailyAcademyAttendanceRow) => {
     const editable = checkAcademyLessonEditable(row, "delete");
@@ -877,15 +877,15 @@ export function LessonManagementWorkspace({
 
     if (moved) {
       setMoveLessonDraft(null);
-      // 이동한 날짜를 이어서 보여 준다. 같은 달 안에서만 옮기므로 화면 데이터는 그대로다.
-      setSelectedDate(moved.date);
+      // 이동한 날짜를 이어서 보여 준다. 다른 달이면 그 달로 넘어가며 화면 임시 상태를 비운다.
+      selectDate(moved.date);
     }
   };
   const dropAcademyEvent = (eventId: string, targetDate: string) => {
     const row = academyTableRows.find((candidate) => candidate.lessonEventId === eventId);
 
     if (row) {
-      setMoveLessonDraft({ row, targetDate, startTime: row.startTime, endTime: row.endTime, reason: "" });
+      setMoveLessonDraft(createMoveLessonDraft(row, targetDate));
     }
   };
   const confirmAcademyDelete = async (draft: DeleteLessonDraft) => {
@@ -1255,7 +1255,7 @@ export function LessonManagementWorkspace({
               }}
               onMoveEvent={canManage ? (eventId, targetDate) => {
                 const lesson = privateLessons.find((item) => item.id === eventId);
-                if (lesson?.status === "scheduled" && targetDate.startsWith(selectedMonth)) {
+                if (lesson?.status === "scheduled") {
                   setPrivateEditDraft({ lesson, targetDate });
                 }
               } : undefined}
@@ -1401,7 +1401,9 @@ export function LessonManagementWorkspace({
 
       <MoveAcademyLessonDialog
         draft={moveLessonDraft}
+        today={getTodayDate()}
         closures={closures}
+        holidays={moveTargetHolidayQuery.data ?? []}
         onChange={setMoveLessonDraft}
         onClose={() => setMoveLessonDraft(null)}
         onConfirm={confirmAcademyMove}

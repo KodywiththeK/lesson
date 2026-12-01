@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/api/query-keys";
 import { type Dispatch, type SetStateAction } from "react";
 
 import {
@@ -46,27 +48,53 @@ const hourMinuteFormatter = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
+/** 일정을 옮긴 뒤 관련 달의 시간표와 급여를 새로 읽는다(다른 달 이동이면 두 달). */
+export function invalidateMovedLessonMonths(queryClient: QueryClient, academyId: string, months: string[]) {
+  for (const month of new Set(months)) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.lessonWorkspace.month(academyId, month) });
+  }
+  void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(academyId) });
+}
+
+/** 이동 창의 첫 상태. 시간 미정 수업은 시간 칸을 비우고 시간 미정으로 연다. */
+export function createMoveLessonDraft(
+  row: DailyAcademyAttendanceRow,
+  targetDate = row.date,
+): MoveLessonDraft {
+  const timeUnspecified = Boolean(row.timeUnspecified);
+
+  return {
+    row,
+    targetDate,
+    startTime: timeUnspecified ? "" : row.startTime,
+    endTime: timeUnspecified ? "" : row.endTime,
+    timeUnspecified,
+    reason: "",
+  };
+}
+
+/** 서버에 없는(데모) 이동 결과. 서버와 같이 시간 미정이면 00:00~00:01로 둔다. */
 export function toMovedAcademyAttendanceRow(
   draft: MoveLessonDraft,
 ): DailyAcademyAttendanceRow {
-  // 보강 일정을 옮겨도 보강 표시와 원래 결석 연결을 유지하고, 시간을 바꾸지 않았으면 시간 미정도 유지한다.
+  // 보강 일정을 옮겨도 보강 표시와 원래 결석 연결을 유지한다.
   const isMakeup = draft.row.origin === "makeup";
   const origin = isMakeup ? "makeup" : "rescheduled";
-  const keepsTime =
-    draft.startTime === draft.row.startTime && draft.endTime === draft.row.endTime;
+  const startTime = draft.timeUnspecified ? "00:00" : draft.startTime;
+  const endTime = draft.timeUnspecified ? "00:01" : draft.endTime;
 
   return {
     ...draft.row,
-    lessonEventId: `rescheduled-${draft.row.lessonEventId}-${draft.targetDate}-${draft.startTime}`,
+    lessonEventId: `rescheduled-${draft.row.lessonEventId}-${draft.targetDate}-${startTime}`,
     date: draft.targetDate,
-    startTime: draft.startTime,
-    endTime: draft.endTime,
+    startTime,
+    endTime,
     status: "pending",
     origin,
     originLabel: formatAcademyLessonOriginLabel(origin),
     absenceReason: undefined,
     absenceResolution: undefined,
-    timeUnspecified: isMakeup && keepsTime ? draft.row.timeUnspecified : undefined,
+    timeUnspecified: draft.timeUnspecified || undefined,
     sourceLessonEventId: isMakeup ? draft.row.sourceLessonEventId : undefined,
     markedAt: undefined,
   };

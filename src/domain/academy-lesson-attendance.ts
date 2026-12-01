@@ -1,4 +1,6 @@
+import { getClosuresOnDate, type AcademyClosure } from "./academy-closure";
 import { compareKoreanNames } from "./common-list";
+import type { KoreanHoliday } from "./korean-holiday";
 import type { AcademyLessonEvent } from "./academy-lesson-schedule";
 
 export type AcademyLessonAttendanceStatus = "pending" | "present" | "absent";
@@ -188,20 +190,51 @@ export function checkAcademyLessonEditable(
   };
 }
 
-/** 학원 레슨 일정은 같은 달 안에서만 이동한다. DB 함수도 같은 규칙으로 거부한다. */
-export function checkAcademyLessonMoveTarget(
+/** 원래 달에서 이만큼(개월) 넘게 떨어진 날짜로 옮기면 한 번 더 확인받는다. */
+export const FAR_MOVE_MONTHS = 2;
+
+/** 옮기기 전에 한 번 더 확인받을 내용. 문구는 화면이 만든다. */
+export type AcademyLessonMoveWarning =
+  | { kind: "closure"; titles: string[] }
+  | { kind: "holiday"; names: string[] }
+  | { kind: "past" }
+  | { kind: "far"; fromMonth: string };
+
+export type AcademyLessonMoveTarget = {
+  /** 다른 달로 옮기면 그 달의 출석·급여로 잡힌다. */
+  crossMonth: boolean;
+  targetMonth: string;
+  warnings: AcademyLessonMoveWarning[];
+};
+
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+
+/**
+ * 학원 레슨 일정은 어느 날짜로든 옮길 수 있다(2026-12-01 결정).
+ * 다른 달이면 그 달 수업으로 잡히고, 휴원일·공휴일·지난 날짜·먼 날짜는 한 번 더 확인받는다.
+ */
+export function describeAcademyLessonMoveTarget(
   row: Pick<DailyAcademyAttendanceRow, "date">,
   targetDate: string,
-): AcademyLessonEditResult {
-  if (row.date.slice(0, 7) === targetDate.slice(0, 7)) {
-    return { ok: true };
+  context: { today: string; closures?: AcademyClosure[]; holidays?: KoreanHoliday[] },
+): AcademyLessonMoveTarget {
+  const sourceMonth = row.date.slice(0, 7);
+  const targetMonth = targetDate.slice(0, 7);
+  const closureTitles = getClosuresOnDate(context.closures ?? [], targetDate).map((closure) => closure.title);
+  const holidayNames = (context.holidays ?? [])
+    .filter((holiday) => holiday.date === targetDate)
+    .map((holiday) => holiday.name);
+  const warnings: AcademyLessonMoveWarning[] = [];
+
+  if (closureTitles.length > 0) warnings.push({ kind: "closure", titles: closureTitles });
+  if (holidayNames.length > 0) warnings.push({ kind: "holiday", names: holidayNames });
+  if (targetDate < context.today) {
+    warnings.push({ kind: "past" });
+  } else if (Math.abs(monthIndex(targetDate) - monthIndex(row.date)) > FAR_MOVE_MONTHS) {
+    warnings.push({ kind: "far", fromMonth: sourceMonth });
   }
 
-  return {
-    ok: false,
-    reason:
-      "일정은 같은 달 안에서만 이동할 수 있습니다. 다른 달에 수업을 잡으려면 일정 추가를 이용해 주세요.",
-  };
+  return { crossMonth: sourceMonth !== targetMonth, targetMonth, warnings };
 }
 
 const ACADEMY_LESSON_ORIGIN_LABELS: Record<LessonEventOrigin, string> = {

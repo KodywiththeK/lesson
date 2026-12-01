@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { PrivateLesson } from "@/domain/private-lesson";
 import {
@@ -356,6 +356,10 @@ describe("LessonManagementWorkspace", () => {
 
   it("학원 레슨 출석 다이얼로그에서 이번 일정만 다른 날짜로 이동한다", async () => {
     const user = userEvent.setup();
+    // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 그 달 안으로 둔다.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
+    onTestFinished(() => { vi.useRealTimers(); });
 
     renderWorkspace();
 

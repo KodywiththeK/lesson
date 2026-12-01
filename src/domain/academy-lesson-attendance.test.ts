@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDailyAcademyAttendance,
   checkAcademyLessonEditable,
-  checkAcademyLessonMoveTarget,
+  describeAcademyLessonMoveTarget,
   findUnresolvedAbsences,
   formatAbsenceReason,
   formatAcademyLessonOriginLabel,
@@ -259,19 +259,53 @@ describe("formatAcademyLessonOriginLabel", () => {
   });
 });
 
-describe("checkAcademyLessonMoveTarget", () => {
-  const row = buildRow({ lessonEventId: "a", date: "2026-08-21" });
+describe("describeAcademyLessonMoveTarget", () => {
+  const row = buildRow({ lessonEventId: "a", date: "2026-11-30" });
+  const today = "2026-11-20";
 
-  it("같은 달 안의 다른 날짜로는 옮길 수 있다", () => {
-    expect(checkAcademyLessonMoveTarget(row, "2026-08-31")).toEqual({ ok: true });
+  it("같은 달 안의 다른 날짜는 달을 넘기지 않고 따로 확인할 것도 없다", () => {
+    expect(describeAcademyLessonMoveTarget(row, "2026-11-25", { today })).toEqual({
+      crossMonth: false,
+      targetMonth: "2026-11",
+      warnings: [],
+    });
   });
 
-  it("달을 넘기면 같은 달 안에서만 이동할 수 있다고 안내한다", () => {
-    const message =
-      "일정은 같은 달 안에서만 이동할 수 있습니다. 다른 달에 수업을 잡으려면 일정 추가를 이용해 주세요.";
+  it("다른 달로도 옮길 수 있고 옮길 달을 알려 준다", () => {
+    expect(describeAcademyLessonMoveTarget(row, "2026-12-02", { today })).toEqual({
+      crossMonth: true,
+      targetMonth: "2026-12",
+      warnings: [],
+    });
+    expect(describeAcademyLessonMoveTarget(row, "2027-01-31", { today }).warnings).toEqual([]);
+  });
 
-    expect(checkAcademyLessonMoveTarget(row, "2026-09-01")).toEqual({ ok: false, reason: message });
-    expect(checkAcademyLessonMoveTarget(row, "2027-08-21")).toEqual({ ok: false, reason: message });
+  it("원래 달에서 두 달 넘게 떨어진 날짜는 한 번 더 확인받는다", () => {
+    expect(describeAcademyLessonMoveTarget(row, "2027-02-01", { today }).warnings).toEqual([
+      { kind: "far", fromMonth: "2026-11" },
+    ]);
+    expect(describeAcademyLessonMoveTarget(row, "2026-08-31", { today: "2026-08-01" }).warnings).toEqual([
+      { kind: "far", fromMonth: "2026-11" },
+    ]);
+  });
+
+  it("오늘보다 앞선 날짜는 지난 날짜로 확인받는다(먼 날짜보다 먼저)", () => {
+    expect(describeAcademyLessonMoveTarget(row, "2026-11-19", { today }).warnings).toEqual([{ kind: "past" }]);
+    expect(describeAcademyLessonMoveTarget(row, "2026-07-01", { today }).warnings).toEqual([{ kind: "past" }]);
+    expect(describeAcademyLessonMoveTarget(row, today, { today }).warnings).toEqual([]);
+  });
+
+  it("휴원일·공휴일에 옮기면 그 이름을 담아 확인받는다", () => {
+    expect(
+      describeAcademyLessonMoveTarget(row, "2026-12-25", {
+        today,
+        closures: [{ id: "c", title: "겨울 휴원", startsOn: "2026-12-24", endsOn: "2026-12-26", weekday: null, active: true }],
+        holidays: [{ date: "2026-12-25", name: "기독탄신일" }, { date: "2026-12-31", name: "다른 날" }],
+      }).warnings,
+    ).toEqual([
+      { kind: "closure", titles: ["겨울 휴원"] },
+      { kind: "holiday", names: ["기독탄신일"] },
+    ]);
   });
 });
 

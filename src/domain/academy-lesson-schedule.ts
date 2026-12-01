@@ -44,17 +44,6 @@ export type AcademyLessonEvent = {
   status?: "scheduled" | "deleted";
 };
 
-export type MoveAcademyLessonInput = {
-  targetDate: string;
-  targetStartTime: string;
-  targetEndTime: string;
-};
-
-export type MoveAcademyLessonResult = {
-  movedEvent: AcademyLessonEvent;
-  enrollmentScheduleChanged: false;
-};
-
 export type DeleteAcademyLessonInput = {
   reason: string;
   deletedAt: string;
@@ -116,25 +105,6 @@ export function generateAcademyLessonEvents(
     .sort(compareAcademyLessonEvents);
 }
 
-export function moveAcademyLessonWithinMonth(
-  event: AcademyLessonEvent,
-  input: MoveAcademyLessonInput,
-): MoveAcademyLessonResult {
-  if (toMonth(event.date) !== toMonth(input.targetDate)) {
-    throw new Error("일정 이동은 같은 월 안에서만 가능합니다.");
-  }
-
-  return {
-    movedEvent: {
-      ...event,
-      date: input.targetDate,
-      startTime: input.targetStartTime,
-      endTime: input.targetEndTime,
-      generatedFromEnrollment: false,
-    },
-    enrollmentScheduleChanged: false,
-  };
-}
 
 export function deleteAcademyLessonWithReason(
   event: AcademyLessonEvent,
@@ -198,10 +168,6 @@ function compareAcademyLessonEvents(
     left.startTime.localeCompare(right.startTime) ||
     compareKoreanNames(left.studentName, right.studentName)
   );
-}
-
-function toMonth(date: string) {
-  return date.slice(0, 7);
 }
 
 function formatDate(year: number, month: number, day: number) {

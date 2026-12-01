@@ -7,6 +7,7 @@ import {
   shiftDate,
   toAcademyCalendarEvent,
   toPrivateCalendarEvent,
+  createMoveLessonDraft,
   toMovedAcademyAttendanceRow,
   toPrivateAbsenceReason,
 } from "@/features/lessons/workspace-helpers";
@@ -42,6 +43,25 @@ it("패스와 취소 상태를 예정 일정으로 바꾸지 않는다", () => {
   }).status).toBe("cancelled");
 });
 
+describe("createMoveLessonDraft", () => {
+  it("시간이 있는 일정은 원래 시간으로 이동 창을 연다", () => {
+    expect(createMoveLessonDraft(buildRow(), "2026-09-02")).toMatchObject({
+      targetDate: "2026-09-02",
+      startTime: buildRow().startTime,
+      endTime: buildRow().endTime,
+      timeUnspecified: false,
+    });
+  });
+
+  it("시간 미정 일정은 시간 칸을 비우고 시간 미정으로 연다", () => {
+    expect(createMoveLessonDraft(buildRow({ timeUnspecified: true }))).toMatchObject({
+      startTime: "",
+      endTime: "",
+      timeUnspecified: true,
+    });
+  });
+});
+
 describe("toMovedAcademyAttendanceRow", () => {
   it("정기 일정을 옮기면 이동 일정이 되고 처리 기록은 비운다", () => {
     const moved = toMovedAcademyAttendanceRow({
@@ -49,10 +69,12 @@ describe("toMovedAcademyAttendanceRow", () => {
       targetDate: "2026-08-19",
       startTime: "16:00",
       endTime: "16:50",
+      timeUnspecified: false,
       reason: "",
     });
 
     expect(moved).toMatchObject({ origin: "rescheduled", date: "2026-08-19", startTime: "16:00" });
+    expect(moved.timeUnspecified).toBeUndefined();
   });
 
   it("보강 일정을 옮겨도 보강 표시와 원래 결석 연결을 유지한다", () => {
@@ -62,33 +84,28 @@ describe("toMovedAcademyAttendanceRow", () => {
         origin: "makeup",
         originLabel: "보강 수업",
         sourceLessonEventId: "absent-1",
-        timeUnspecified: true,
       }),
       targetDate: "2026-08-19",
       startTime: "15:00",
       endTime: "15:50",
+      timeUnspecified: false,
       reason: "",
     });
 
-    expect(moved).toMatchObject({
-      origin: "makeup",
-      originLabel: "보강 수업",
-      sourceLessonEventId: "absent-1",
-      // 시간을 바꾸지 않고 날짜만 옮겼으므로 시간 미정 표시를 유지한다.
-      timeUnspecified: true,
-    });
+    expect(moved).toMatchObject({ origin: "makeup", originLabel: "보강 수업", sourceLessonEventId: "absent-1" });
   });
 
-  it("시간 미정 보강의 시간을 바꾸면 시간 미정 표시를 해제한다", () => {
+  it("시간 미정으로 옮기면 서버처럼 00:00~00:01 시간 미정 일정이 된다(정기 일정도)", () => {
     const moved = toMovedAcademyAttendanceRow({
-      row: buildRow({ origin: "makeup", sourceLessonEventId: "absent-1", timeUnspecified: true }),
-      targetDate: "2026-08-19",
-      startTime: "17:00",
-      endTime: "17:50",
+      row: buildRow({ timeUnspecified: true }),
+      targetDate: "2026-12-02",
+      startTime: "",
+      endTime: "",
+      timeUnspecified: true,
       reason: "",
     });
 
-    expect(moved.timeUnspecified).toBeUndefined();
+    expect(moved).toMatchObject({ date: "2026-12-02", startTime: "00:00", endTime: "00:01", timeUnspecified: true });
   });
 });
 

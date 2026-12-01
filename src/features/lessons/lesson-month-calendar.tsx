@@ -107,7 +107,6 @@ export function LessonMonthCalendar({
   };
   const dropOnDate = (event: DragEvent<HTMLElement>, date: string) => {
     event.preventDefault();
-    if (!date.startsWith(selectedMonth)) { finishDrag(); return; }
     const eventId = event.dataTransfer.getData(DRAG_DATA_TYPE) || draggingEventIdRef.current;
     const draggedEvent = events.find((candidate) => candidate.id === eventId);
 

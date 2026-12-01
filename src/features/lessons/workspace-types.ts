@@ -54,6 +54,8 @@ export type MoveLessonDraft = {
   targetDate: string;
   startTime: string;
   endTime: string;
+  /** 켜면 시간 칸 없이 시간 미정 수업으로 옮긴다. */
+  timeUnspecified: boolean;
   reason: string;
 };
 

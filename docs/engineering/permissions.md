@@ -62,10 +62,10 @@
 | --- | --- | --- |
 | `resolve_academy_lesson_absence` | owner, desk | 이미 처리된 결석은 거부(멱등), 회차권 미접촉 |
 | `delete_academy_lesson_event` | owner, desk | 사유 필수, 출결 처리된 일정 거부 |
-| `move_academy_lesson_event` | owner, desk | 같은 달 안에서만 이동 |
+| `move_academy_lesson_event` | owner, desk | 다른 달로도 이동(2026-12-01). 달이 바뀌면 그 선생님의 원래·옮길 달 급여가 지급 완료면 거부 |
 | `cancel_private_lesson_attendance` | owner, desk, 배정 선생님 | 차감 복구 후 출결 삭제 |
 | `get_private_lesson_availability` | owner, desk | 선택 날짜의 실제 잔여·예약·예약 가능 회차만 반환 |
-| `update_private_lesson_event`, `delete_private_lesson_event` | owner, desk | 출결 전 예정 개인레슨만 수정·숨김 삭제, 이력 기록 |
+| `update_private_lesson_event`, `delete_private_lesson_event` | owner, desk | 출결 전 예정 개인레슨만 수정·숨김 삭제, 이력 기록. 수정에서 달이나 선생님이 바뀌면 원래·새 급여 달이 지급 완료면 거부(2026-12-01) |
 | `register_lesson_ticket` | owner, desk | 결제 금액은 owner·desk 모두 입력 가능(2026-10-22). 수입 행은 트랜잭션 로컬 설정으로 원장 트리거를 통과한다 |
 | `get_lesson_ticket_refund_preview` | owner, desk | 학원 환불 규정으로 계산한 환불 가능 여부·환불 예정 금액·잘못 등록 가능 여부. 데스크가 읽을 수 없는 결제 금액은 서버만 계산 |
 | `delete_lesson_ticket` | owner, desk | `refund`(규정 검사 후 수입 행을 최근 결제부터 감액, 불가면 수입 유지)·`mistake`(사용 이력 없을 때만 수입 기록까지 삭제). 감사 기록 `lesson_ticket.deleted` |
