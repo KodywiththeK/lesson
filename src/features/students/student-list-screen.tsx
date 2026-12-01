@@ -57,7 +57,7 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import type { ListView } from "@/domain/common-list";
-import { getFinanceToday } from "@/domain/finance-date";
+import { formatMonthDay, getFinanceToday } from "@/domain/finance-date";
 import { STUDENT_DISCOUNTS } from "@/domain/lesson-pricing";
 import { getStudentDisplayGrade } from "@/domain/student-grade";
 import {
@@ -677,7 +677,7 @@ function StudentDetailDialog({
                       />
                       <DetailItem
                         label="요일/시간"
-                        value={formatWeeklySchedules(instrument.weeklySchedules)}
+                        value={formatWeeklySchedulesWithEffective(instrument)}
                       />
                       <DetailItem label="진도" value={instrument.progress || "-"} />
                       <DetailItem
@@ -1013,6 +1013,16 @@ function StudentListTable({
 
 function formatJoinedValue(values: string[]) {
   return values.length > 0 ? values.join(", ") : "-";
+}
+
+/** 요일/시간 뒤에, 아직 오지 않은 변경 적용일이 있으면 "(M/D부터 적용)"을 붙인다. */
+function formatWeeklySchedulesWithEffective(instrument: StudentListInstrument) {
+  const schedules = formatWeeklySchedules(instrument.weeklySchedules);
+  const effectiveFrom = instrument.scheduleEffectiveFrom;
+
+  return effectiveFrom && effectiveFrom > getFinanceToday()
+    ? `${schedules} (${formatMonthDay(effectiveFrom)}부터 적용)`
+    : schedules;
 }
 
 function formatWeeklySchedules(

@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getFinanceToday } from "@/domain/finance-date";
 import type { StudentEnrollmentSaveResult } from "@/domain/student-enrollment-edit";
 import { buildStudentList, type StudentListRow } from "@/domain/student-list";
 
@@ -545,5 +546,68 @@ describe("원생 수정 저장 결과", () => {
       within(candidate).queryByRole("cell", { name: "한소희" }),
     ) as HTMLElement;
     expect(await within(row).findByRole("cell", { name: "피아노, 바이올린, 첼로" })).toBeInTheDocument();
+  });
+});
+
+describe("원생 수정 폼 요일 변경 적용일", () => {
+  it("요일을 바꾸기 전에는 적용일을 묻지 않고, 바꾸면 오늘이 기본인 적용일을 골라 함께 저장한다", async () => {
+    const updateStudent = vi.fn().mockResolvedValue({ warnings: [] });
+    const { user, dialog } = await openEditForm("김민지", updateStudent);
+
+    expect(within(dialog).queryByRole("textbox", { name: "변경 적용일" })).not.toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("checkbox", { name: "수요일" }));
+    const effective = within(dialog).getByRole("textbox", { name: "변경 적용일" });
+    expect(effective).toHaveValue(getFinanceToday());
+    expect(within(dialog).getByText("이 날짜부터 새 요일·시간·선생님으로 시간표가 바뀌어요. 그 전 일정과 출석한 수업은 그대로예요.")).toBeInTheDocument();
+
+    await user.clear(effective);
+    await user.type(effective, "2099-12-15");
+    await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
+
+    await waitFor(() => expect(updateStudent).toHaveBeenCalledTimes(1));
+    expect(updateStudent.mock.calls[0][0].changes).toEqual([
+      expect.objectContaining({ action: "update", studentInstrumentId: "si-piano", effectiveFrom: "2099-12-15" }),
+    ]);
+  });
+});
+
+describe("원생 상세 요일 변경 예정", () => {
+  async function openDetail(row: StudentListRow) {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <StudentListScreen
+          academyId="academy-1"
+          academyName="더 클래식"
+          teachers={teachers}
+          updateStudent={vi.fn()}
+          queryOptionsFactory={(queryOptions) => ({
+            queryKey: ["students", queryOptions.academyId, "effective"],
+            queryFn: async () => buildStudentList([row], queryOptions),
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    await user.click(await screen.findByRole("button", { name: `${row.name} 자세히보기` }));
+    return screen.findByRole("dialog", { name: `${row.name} 원생 상세` });
+  }
+
+  it("적용일이 아직 오지 않았으면 요일/시간 옆에 언제부터 적용되는지 보여 준다", async () => {
+    const dialog = await openDetail({
+      ...singleInstrumentStudent,
+      instruments: [{ ...pianoInstrument, scheduleEffectiveFrom: "2099-12-15" }],
+    });
+
+    expect(within(dialog).getByText(/12\/15부터 적용/)).toBeInTheDocument();
+  });
+
+  it("적용일이 오늘이거나 지났으면 안내하지 않는다", async () => {
+    const dialog = await openDetail({
+      ...singleInstrumentStudent,
+      instruments: [{ ...pianoInstrument, scheduleEffectiveFrom: getFinanceToday() }],
+    });
+
+    expect(within(dialog).queryByText(/부터 적용/)).not.toBeInTheDocument();
   });
 });

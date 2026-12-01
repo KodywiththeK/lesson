@@ -1,3 +1,4 @@
+import { getFinanceToday } from "@/domain/finance-date";
 import {
   createLessonFeeDraftFromInstrument,
   getLessonFeeSubmission,
@@ -23,7 +24,24 @@ export type InstrumentEditDraft = {
   lessonType: "academy" | "private";
   schedules: WeeklyScheduleDraft[];
   fee: LessonFeeDraft;
+  /** 요일·시간·선생님을 바꿀 때 새 시간표가 시작되는 날(YYYY-MM-DD). 기본 오늘. */
+  scheduleEffectiveFrom: string;
+  /** 수정 창을 연 때의 요일·시간·선생님·수업 형태. 바뀌었는지 비교한다. */
+  initialScheduleKey: string;
 };
+
+/** 시간표를 다시 만드는 값(선생님·수업 형태·요일별 시간)만 모은 비교 키. 진도·레슨비는 빼고 본다. */
+type ScheduleFields = Pick<InstrumentEditDraft, "teacherId" | "lessonType" | "schedules">;
+
+/** 저장 값과 같은 정리(`toWeeklyScheduleChanges`)로 비교해 빈 시간·요일 순서 차이를 변경으로 보지 않는다. */
+function toScheduleKey(draft: ScheduleFields) {
+  return JSON.stringify([draft.teacherId, draft.lessonType, toWeeklyScheduleChanges(draft.schedules)]);
+}
+
+/** 요일·시간·선생님·수업 형태 중 하나라도 바꿨는지. 바꿨을 때만 변경 적용일을 묻고 보낸다. */
+export function hasInstrumentScheduleChange(draft: InstrumentEditDraft) {
+  return toScheduleKey(draft) !== draft.initialScheduleKey;
+}
 
 /** 기존 수강 하나를 고치는 저장 값. 악기(`instrumentId`)는 읽기 전용이라 그대로 보낸다. */
 export type InstrumentUpdateFields = StudentEnrollmentFields & { studentInstrumentId: string };
@@ -55,11 +73,17 @@ export function createInstrumentEditDraft(
   student: StudentListRow,
   instrument: StudentListInstrument,
 ): InstrumentEditDraft {
-  return {
+  const schedule: ScheduleFields = {
     teacherId: instrument.teacherId ?? "",
     lessonType: instrument.lessonType === "private" ? "private" : "academy",
     schedules: toInitialSchedules(student, instrument),
+  };
+
+  return {
+    ...schedule,
     fee: createLessonFeeDraftFromInstrument(instrument),
+    scheduleEffectiveFrom: getFinanceToday(),
+    initialScheduleKey: toScheduleKey(schedule),
   };
 }
 
@@ -76,6 +100,9 @@ export function getInstrumentScheduleError(draft: InstrumentEditDraft) {
     weeklySchedules: draft.schedules,
   });
   if (scheduleError) return scheduleError;
+  if (hasInstrumentScheduleChange(draft) && draft.scheduleEffectiveFrom < getFinanceToday()) {
+    return "변경 적용일은 오늘 이후로 골라 주세요.";
+  }
   if (draft.lessonType === "private" && draft.fee.minutes !== 40
     && draft.fee.minutes !== 60 && draft.fee.lessonFee <= 0) {
     return "수업 시간에 맞는 레슨비를 직접 입력해 주세요.";
