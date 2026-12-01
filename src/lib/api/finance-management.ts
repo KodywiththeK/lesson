@@ -120,6 +120,7 @@ type LessonEventFinanceRow = {
   instrument_name: string;
   starts_at: string;
   ends_at: string;
+  ticket_half_session?: boolean | null;
   students: { name: string | null } | null;
   student_instruments: { final_monthly_fee: number | null } | null;
   attendance_records:
@@ -190,7 +191,7 @@ export type FetchFinanceManagementDataOptions = {
 const FINANCE_STUDENT_SELECT =
   "id, academy_id, name, registered_on, student_instruments!student_instruments_academy_student_fk(id, instrument_id, instrument_name, teacher_id, lesson_type, weekdays, start_time, end_time, progress, lesson_fee, discount_total, discount_label, final_monthly_fee, active, teachers!student_instruments_academy_teacher_fk(name))";
 const FINANCE_LESSON_EVENT_SELECT =
-  "id, academy_id, student_id, teacher_id, lesson_kind, origin, instrument_id, instrument_name, starts_at, ends_at, students!lesson_events_academy_student_fk(name), student_instruments!lesson_events_academy_student_instrument_fk(final_monthly_fee), attendance_records!attendance_records_academy_lesson_event_fk(status)";
+  "id, academy_id, student_id, teacher_id, lesson_kind, origin, instrument_id, instrument_name, starts_at, ends_at, ticket_half_session, students!lesson_events_academy_student_fk(name), student_instruments!lesson_events_academy_student_instrument_fk(final_monthly_fee), attendance_records!attendance_records_academy_lesson_event_fk(status)";
 const FINANCE_SALARY_SETTLEMENT_SELECT =
   "id, academy_id, teacher_id, teacher_name, month, pay_type, base_pay, withholding_tax, net_pay, status, paid_at, lesson_event_ids, paid_ledger_entry_id, student_breakdown";
 const FINANCE_TUITION_SNAPSHOT_SELECT =
@@ -683,6 +684,7 @@ function toPayrollLessonSource(row: LessonEventFinanceRow): PayrollLessonSource 
     startedAt: row.starts_at,
     endedAt: row.ends_at,
     monthlyLessonFee: row.student_instruments?.final_monthly_fee ?? 0,
+    ...(row.ticket_half_session ? { halfSession: true } : {}),
   };
 }
 

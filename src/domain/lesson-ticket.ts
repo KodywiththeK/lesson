@@ -1,4 +1,4 @@
-import { isLessonTicketClosed, type LessonTicketPaymentStatus } from "./lesson-ticket-payment";
+import { isLessonTicketClosed, isLessonTicketUsable, type LessonTicketPaymentStatus } from "./lesson-ticket-payment";
 import type { TuitionPaymentMethod } from "./tuition-income";
 import {
   buildListView,
@@ -434,4 +434,16 @@ function toUtcDayNumber(date: string) {
 /** 회차권 납입일. null이면 미정이고, 상태 도입 전 자료(칸 없음)는 등록일과 같다. */
 export function getLessonTicketDueOn(ticket: Pick<LessonTicketListItem, "dueOn" | "registeredAt">) {
   return ticket.dueOn === undefined ? ticket.registeredAt : ticket.dueOn;
+}
+
+/** 서비스 회차를 뺀 결제 회차의 남은 수. */
+export function getPaidRemainingCount(ticket: Pick<LessonTicketListRow, "remainingCount" | "serviceRemainingCount">) {
+  return ticket.remainingCount - (ticket.serviceRemainingCount ?? 0);
+}
+
+/** 예약에 쓸 수 있는(입금대기·입금완료) 회차권에 결제 회차가 남았을 때만 나눌 수 있다. 예약 여부는 서버가 본다. */
+export function canSplitLessonTicket(
+  ticket: Pick<LessonTicketListRow, "remainingCount" | "serviceRemainingCount" | "paymentStatus">,
+) {
+  return isLessonTicketUsable(ticket.paymentStatus ?? "paid") && getPaidRemainingCount(ticket) > 0;
 }

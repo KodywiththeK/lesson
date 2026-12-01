@@ -160,6 +160,36 @@ export async function revokeServiceLessonTicket(
   return data.revoked_count;
 }
 
+export type SplitLessonTicketSessionsInput = {
+  academyId: string;
+  ticketId: string;
+  count: number;
+  reason: string;
+};
+
+export type SplitLessonTicketSessionsClient = {
+  rpc(functionName: "split_lesson_ticket_sessions", payload: {
+    p_academy_id: string;
+    p_ticket_id: string;
+    p_count: number;
+    p_reason: string;
+  }): PromiseLike<SupabaseQueryResult<unknown>>;
+};
+
+/** 결제 회차를 고른 수만큼 반 회차 2개씩으로 나눈다. 1회 단가(결제 금액 ÷ 등록 회수)는 그대로다. */
+export async function splitLessonTicketSessions(
+  client: SplitLessonTicketSessionsClient,
+  input: SplitLessonTicketSessionsInput,
+): Promise<void> {
+  const { error } = await client.rpc("split_lesson_ticket_sessions", {
+    p_academy_id: input.academyId,
+    p_ticket_id: input.ticketId,
+    p_count: input.count,
+    p_reason: input.reason.trim(),
+  });
+  if (error) throw new Error(`회차를 나누지 못했습니다: ${error.message}`);
+}
+
 export type RegisterLessonTicketResult = {
   ticketId: string;
   /** 기존 서버 응답과의 호환 필드. 신규 구매는 항상 false다. */

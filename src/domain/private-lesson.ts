@@ -31,6 +31,8 @@ export type PrivateLesson = {
   ticketGrantId?: string;
   ticketSessionNumber?: number;
   ticketTotalCount?: number;
+  /** 나눈 반 회차로 한 수업. 회차 표시에 "반"을 붙인다. */
+  halfSession?: boolean;
   /** 결석 사유. 결석이 아니면 없다. 사유를 비우고 저장한 결석은 기본 문구(결석 확인)다. */
   absenceReason?: string;
   origin?: LessonEventOrigin;
@@ -332,7 +334,7 @@ export function buildPrivateLessonSessionLabels(
       continue;
     }
     if (lesson.ticketSessionNumber && lesson.ticketTotalCount) {
-      labels.set(lesson.id, `${lesson.ticketSessionNumber}/${lesson.ticketTotalCount}`);
+      labels.set(lesson.id, `${lesson.ticketSessionNumber}/${lesson.ticketTotalCount}${lesson.halfSession ? " 반" : ""}`);
       continue;
     }
 

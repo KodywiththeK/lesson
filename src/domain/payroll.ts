@@ -108,6 +108,8 @@ export type PayrollLessonSource = {
   startedAt: string;
   endedAt: string;
   monthlyLessonFee: number;
+  /** 나눈 반 회차로 한 개인레슨. 1회 레슨비의 절반으로 계산한다(2026-12-01). */
+  halfSession?: boolean;
 };
 
 export type PayrollStatus = "pending" | "paid";
@@ -348,7 +350,8 @@ function resolveLessonRevenue(
   },
 ): number | undefined {
   if (lesson.lessonKind === "private") {
-    return findPrivateLessonUnitFee(lesson, context.privateLessonFees);
+    const unitFee = findPrivateLessonUnitFee(lesson, context.privateLessonFees);
+    return unitFee !== undefined && lesson.halfSession ? unitFee / 2 : unitFee;
   }
 
   const key = toCompletedLessonRevenueKey(lesson);

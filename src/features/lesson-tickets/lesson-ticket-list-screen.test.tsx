@@ -185,7 +185,7 @@ describe("LessonTicketListScreen", () => {
       "6일 남음",
       "잔여 부족",
       "입금완료납입일 2026-08-01입금 취소",
-      "수정환불·취소",
+      "수정나누기환불·취소",
     ]);
     expect(
       within(row).getByRole("button", { name: "김민지 피아노 회차권 수정" }),

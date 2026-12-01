@@ -53,6 +53,8 @@ import {
   type BuildLessonTicketListOptions,
   type LessonTicketListRow,
   type LessonTicketStatus,
+  canSplitLessonTicket,
+  getPaidRemainingCount,
 } from "@/domain/lesson-ticket";
 import { toUserMessage } from "@/lib/errors/user-message";
 import {
@@ -64,6 +66,9 @@ import {
   getLessonTicketRefundPreview as getLessonTicketRefundPreviewRpc,
   registerLessonTicket as registerLessonTicketRpc,
   revokeServiceLessonTicket as revokeServiceLessonTicketRpc,
+  splitLessonTicketSessions,
+  type SplitLessonTicketSessionsClient,
+  type SplitLessonTicketSessionsInput,
   type AdjustLessonTicketInput,
   type AdjustLessonTicketResult,
   type AdjustLessonTicketSupabaseClient,
@@ -107,6 +112,7 @@ import {
 import { LessonTicketDeleteDialog } from "./lesson-ticket-delete-dialog";
 import { LessonTicketRegistrationForm } from "./lesson-ticket-registration-form";
 import { LessonTicketServiceRevokeDialog } from "./lesson-ticket-service-revoke-dialog";
+import { LessonTicketSplitDialog } from "./lesson-ticket-split-dialog";
 import { LessonTicketCancellationHistory } from "./lesson-ticket-cancellation-history";
 
 type LessonTicketListQueryOptions = {
@@ -355,6 +361,20 @@ export function LessonTicketListScreen({
       toast.error("회차권 입금 상태를 바꾸지 못했습니다.", { description: toUserMessage(error) });
     },
   });
+  const splitMutation = useMutation({
+    mutationFn: (input: SplitLessonTicketSessionsInput) =>
+      splitLessonTicketSessions(
+        (supabaseClientState ?? createMissingSupabaseClientState())
+          .client as unknown as SplitLessonTicketSessionsClient,
+        input,
+      ),
+    onSuccess: (_result, input) => {
+      toast.success(`결제 회차 ${input.count}회를 반 회차 ${input.count * 2}개로 나눴습니다.`);
+      invalidateTicketRelatedQueries();
+    },
+    onError: (error) =>
+      toast.error("회차 나누기에 실패했습니다.", { description: toUserMessage(error) }),
+  });
   const serviceRevokeMutation = useMutation({
     mutationFn: (input: RevokeServiceLessonTicketInput) =>
       revokeServiceLessonTicketRpc(
@@ -552,6 +572,13 @@ export function LessonTicketListScreen({
                   today={today}
                   isAdjusting={adjustMutation.isPending}
                   isRevokingService={serviceRevokeMutation.isPending}
+                  // 데모(주입된 데이터)에서는 서버가 없어 나누기를 보여 주지 않는다.
+                  onSplit={supabaseClientState ? (ticket, count, reason, onSaved) =>
+                    splitMutation.mutate(
+                      { academyId, ticketId: ticket.ticketId, count, reason },
+                      { onSuccess: onSaved },
+                    ) : undefined}
+                  isSplitting={splitMutation.isPending}
                   onAdjust={(ticket, input, onSaved) =>
                     adjustMutation.mutate(
                       { ...input, academyId, ticketId: ticket.ticketId },
@@ -744,6 +771,8 @@ function LessonTicketTable({
   onAdjust,
   onDelete,
   onRevokeService,
+  onSplit,
+  isSplitting = false,
 }: {
   tickets: LessonTicketListRow[];
   today: string;
@@ -761,6 +790,13 @@ function LessonTicketTable({
     reason: string,
     onSaved: () => void,
   ) => void;
+  onSplit?: (
+    ticket: LessonTicketListRow,
+    count: number,
+    reason: string,
+    onSaved: () => void,
+  ) => void;
+  isSplitting?: boolean;
 }) {
   if (tickets.length === 0) {
     return <EmptyState>조건에 맞는 회차권이 없습니다.</EmptyState>;
@@ -819,7 +855,7 @@ function LessonTicketTable({
                 <span className="block text-xs font-normal whitespace-normal text-muted-foreground">
                   유료{" "}
                   {formatCount(
-                    ticket.remainingCount - (ticket.serviceRemainingCount ?? 0),
+                    getPaidRemainingCount(ticket),
                   )}{" "}
                   · 서비스 {formatCount(ticket.serviceRemainingCount ?? 0)}
                 </span>
@@ -872,6 +908,13 @@ function LessonTicketTable({
                       ticket={ticket}
                       isSaving={isAdjusting}
                       onAdjust={onAdjust}
+                    />
+                  ) : null}
+                  {onSplit && canSplitLessonTicket(ticket) ? (
+                    <LessonTicketSplitDialog
+                      ticket={ticket}
+                      isSaving={isSplitting}
+                      onSplit={(count, reason, onSaved) => onSplit(ticket, count, reason, onSaved)}
                     />
                   ) : null}
                   {(ticket.serviceRemainingCount ?? 0) > 0 ? (
