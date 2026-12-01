@@ -15,6 +15,7 @@ import {
   getInstrumentSectionLabels,
   toWeeklyScheduleChanges,
   type InstrumentEditDraft,
+  hasInstrumentScheduleChange,
 } from "./student-instrument-edit";
 import {
   buildRegistrationInstrument,
@@ -296,9 +297,10 @@ export function buildEnrollmentChanges({
       return [];
     }
 
+    const draft = edits.drafts[studentInstrumentId];
     const update = buildInstrumentUpdate({
       instrument,
-      draft: edits.drafts[studentInstrumentId],
+      draft,
       teachers,
       referenceMonth,
     });
@@ -309,9 +311,16 @@ export function buildEnrollmentChanges({
       referenceMonth: initialReferenceMonth,
     });
 
-    return JSON.stringify(update) === JSON.stringify(initialUpdate)
-      ? []
-      : [{ ...update, action: "update" }];
+    if (JSON.stringify(update) === JSON.stringify(initialUpdate)) return [];
+
+    // 요일·시간·선생님을 바꿨을 때만 새 시간표 시작일을 보낸다. 그대로면 서버가 시간표를 다시 만들지 않는다.
+    return [
+      {
+        ...update,
+        action: "update",
+        ...(hasInstrumentScheduleChange(draft) ? { effectiveFrom: draft.scheduleEffectiveFrom } : {}),
+      },
+    ];
   });
   const adds = edits.added.map((added): StudentEnrollmentChange => {
     const instrument = buildRegistrationInstrument(

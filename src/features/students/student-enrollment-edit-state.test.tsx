@@ -438,6 +438,37 @@ describe("buildEnrollmentChanges", () => {
     });
   }
 
+  it("요일·시간·선생님을 바꾸면 고른 변경 적용일을 함께 보낸다", () => {
+    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const edited = reduce(initial, {
+      type: "updateInstrument",
+      studentInstrumentId: "si-piano",
+      draft: {
+        ...initial.drafts["si-piano"],
+        schedules: [{ weekday: "friday", startTime: "17:00", endTime: "17:50" }],
+        scheduleEffectiveFrom: "2099-12-15",
+      },
+    });
+
+    expect(build(initial, edited)).toEqual([
+      expect.objectContaining({ action: "update", studentInstrumentId: "si-piano", effectiveFrom: "2099-12-15" }),
+    ]);
+  });
+
+  it("요일·시간·선생님이 그대로면 진도만 바꿔도 변경 적용일을 보내지 않는다", () => {
+    const initial = createEnrollmentEdits(studentWith([piano]));
+    const draft = initial.drafts["si-piano"];
+    const edited = reduce(initial, {
+      type: "updateInstrument",
+      studentInstrumentId: "si-piano",
+      draft: { ...draft, fee: { ...draft.fee, progress: "체르니30" }, scheduleEffectiveFrom: "2099-12-15" },
+    });
+
+    const [change] = build(initial, edited);
+    expect(change).toMatchObject({ action: "update", studentInstrumentId: "si-piano" });
+    expect(change).not.toHaveProperty("effectiveFrom");
+  });
+
   it("바꾼 것이 없으면 변경도 없다", () => {
     const initial = createEnrollmentEdits(studentWith([piano, violin]));
 
