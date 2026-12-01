@@ -56,13 +56,15 @@ import type {
   MarkPrivateLessonAttendanceSupabaseClient,
   PrivateLessonMutationSupabaseClient,
   RegisterPrivateLessonEventInput,
-  UpdatePrivateLessonEventInput,
 } from "@/lib/api/private-lessons";
 import {
   cancelPrivateLessonAttendance,
   deletePrivateLessonEvent,
   markPrivateLessonAttendance,
   updatePrivateLessonEvent,
+  savePrivateLessonWithHalfChange,
+  type EditPrivateLessonInput,
+  type PrivateLessonHalfChangeClient,
 } from "@/lib/api/private-lessons";
 import {
   createAssignedLessonTicketBalancesQueryOptions,
@@ -563,23 +565,45 @@ export function LessonManagementWorkspace({
     onSettled: (_data, _error, input) => finishPrivateAttendanceRequest(input.lessonEventId),
   });
   const updatePrivateLessonMutation = useMutation({
-    mutationFn: async (input: UpdatePrivateLessonEventInput) => {
+    mutationFn: async (input: EditPrivateLessonInput) => {
       if (demoData || onRegisterPrivateLesson) return;
       if (!supabaseClientState?.client) throw new Error("개인레슨 저장 연결을 확인해 주세요.");
-      await updatePrivateLessonEvent(supabaseClientState.client, input);
+      const { halfChange, ...lessonInput } = input;
+      // 반 회차를 바꾸면 서버가 시간·선생님 수정까지 한 번에(한 트랜잭션) 처리한다.
+      if (halfChange) {
+        await savePrivateLessonWithHalfChange(
+          supabaseClientState.client as unknown as PrivateLessonHalfChangeClient, { ...lessonInput, halfChange });
+      } else {
+        await updatePrivateLessonEvent(supabaseClientState.client, lessonInput);
+      }
     },
     onSuccess: (_result, input) => {
       void queryClient.invalidateQueries({ queryKey: ["private-lesson-availability", academyId] });
-      const teacher = privateRegistrationOptions.teachers.find((item) => item.teacherId === input.teacherId);
-      setPrivateLessonsOverride((current) => (current ?? privateLessons).map((lesson) =>
-        lesson.id === input.eventId ? {
-          ...lesson, teacherId: input.teacherId, teacherName: teacher?.teacherName ?? lesson.teacherName,
-          startAt: input.startAt, endAt: input.endAt,
-        } : lesson));
+      if (input.halfChange) {
+        // 회차권 칸 수와 나머지 반 회차 수업이 바뀌므로 화면 임시 값을 버리고 서버에서 다시 읽는다.
+        setPrivateLessonsOverride(null);
+        void queryClient.invalidateQueries({ queryKey: [...queryKeys.academy(academyId), "lesson-tickets"] });
+      } else {
+        const teacher = privateRegistrationOptions.teachers.find((item) => item.teacherId === input.teacherId);
+        setPrivateLessonsOverride((current) => (current ?? privateLessons).map((lesson) =>
+          lesson.id === input.eventId ? {
+            ...lesson, teacherId: input.teacherId, teacherName: teacher?.teacherName ?? lesson.teacherName,
+            startAt: input.startAt, endAt: input.endAt,
+          } : lesson));
+      }
       setPrivateEditDraft(null);
-      // 다른 달로 옮겼으면 옮긴 달의 시간표와 급여도 새로 읽는다.
-      invalidateMovedLessonMonths(queryClient, academyId, [selectedMonth, toSeoulDate(input.startAt).slice(0, 7)]);
-      toast.success("개인레슨 일정을 수정했습니다.");
+      // 다른 달로 옮겼거나 나머지 반 회차를 다른 달에 잡았으면 그 달의 시간표와 급여도 새로 읽는다.
+      const second = input.halfChange?.kind === "split" ? input.halfChange.second : undefined;
+      invalidateMovedLessonMonths(queryClient, academyId, [
+        selectedMonth,
+        toSeoulDate(input.startAt).slice(0, 7),
+        ...(second ? [toSeoulDate(second.startAt).slice(0, 7)] : []),
+      ]);
+      toast.success(!input.halfChange
+        ? "개인레슨 일정을 수정했습니다."
+        : input.halfChange.kind === "split"
+          ? "이 수업 회차를 반 회차로 나눴습니다."
+          : "반 회차 수업을 일반 1회로 되돌렸습니다.");
     },
     onError: (error) => toast.error("개인레슨 일정 수정에 실패했습니다.", { description: toUserMessage(error) }),
   });
@@ -1474,6 +1498,7 @@ export function LessonManagementWorkspace({
         existingLessons={privateLessons}
         closures={closures}
         initialDate={privateEditDraft.targetDate}
+        canChangeHalfSession={!demoData && !onRegisterPrivateLesson && Boolean(supabaseClientState?.client)}
         isSaving={updatePrivateLessonMutation.isPending || deletePrivateLessonMutation.isPending}
         onClose={() => setPrivateEditDraft(null)}
         onSave={(input) => updatePrivateLessonMutation.mutate(input)}

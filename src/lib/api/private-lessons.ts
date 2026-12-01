@@ -275,6 +275,54 @@ export type RegisterPrivateLessonEventInput = {
   halfSession?: boolean;
 };
 
+/** 일정 수정에서 이 수업 회차를 반 회차로 나누거나(나머지 반 일정 선택) 일반 1회로 되돌린다. */
+export type PrivateLessonHalfChange =
+  | { kind: "split"; second?: { startAt: string; endAt: string } }
+  | { kind: "merge" };
+
+/** 일정 수정 저장 값. 반 회차를 바꾸면 서버가 시간·선생님 수정과 한 번에 처리한다. */
+export type EditPrivateLessonInput = UpdatePrivateLessonEventInput & { halfChange?: PrivateLessonHalfChange };
+
+type HalfChangeLessonPayload = {
+  p_academy_id: string;
+  p_event_id: string;
+  p_teacher_id: string;
+  p_starts_at: string;
+  p_ends_at: string;
+  p_reason: string | null;
+};
+
+export type PrivateLessonHalfChangeClient = {
+  rpc(functionName: "split_private_lesson_session", payload: HalfChangeLessonPayload & {
+    p_second_starts_at: string | null;
+    p_second_ends_at: string | null;
+  }): PromiseLike<SupabaseQueryResult<unknown>>;
+  rpc(functionName: "merge_private_lesson_session", payload: HalfChangeLessonPayload): PromiseLike<SupabaseQueryResult<unknown>>;
+};
+
+/** 이 수업 회차를 반으로 나누거나 되돌리고, 같은 요청에서 시간·선생님도 고친다(한쪽이 실패하면 모두 되돌린다). */
+export async function savePrivateLessonWithHalfChange(
+  client: PrivateLessonHalfChangeClient,
+  { halfChange, ...input }: EditPrivateLessonInput & { halfChange: PrivateLessonHalfChange },
+): Promise<void> {
+  const lesson: HalfChangeLessonPayload = {
+    p_academy_id: input.academyId,
+    p_event_id: input.eventId,
+    p_teacher_id: input.teacherId,
+    p_starts_at: input.startAt,
+    p_ends_at: input.endAt,
+    p_reason: input.reason?.trim() || null,
+  };
+  const { error } = halfChange.kind === "split"
+    ? await client.rpc("split_private_lesson_session", {
+        ...lesson,
+        p_second_starts_at: halfChange.second?.startAt ?? null,
+        p_second_ends_at: halfChange.second?.endAt ?? null,
+      })
+    : await client.rpc("merge_private_lesson_session", lesson);
+  if (error) throw new Error(`반 회차를 바꾸지 못했습니다: ${error.message}`);
+}
+
 export type CancelPrivateLessonAttendanceInput = {
   academyId: string;
   lessonEventId: string;

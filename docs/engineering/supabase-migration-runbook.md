@@ -35,6 +35,15 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-12-01 개인레슨 일정 수정에서 반 회차 나누기·되돌리기 — 2026-12-01 운영 적용 완료
+
+- 파일: `20261202200000_private_lesson_half_split_from_edit.sql`
+  - `lesson_ticket_splits.lesson_event_id` 추가, `guard_private_lesson_reservation` 재정의(반 회차 여부는 설정이 켜졌을 때만 변경)
+  - 새 함수: `split_private_lesson_session`, `merge_private_lesson_session`(시간·선생님 수정까지 한 트랜잭션), `private.set_private_lesson_half_session`
+- 적용 결과(2026-12-01)
+  - 적용 전: 운영 `guard_private_lesson_reservation` 본문 md5가 기준 migration(`20261202100000`)과 같음을 확인. `--dry-run` 대상 1건.
+  - 적용 후(읽기 전용 조회): 원격 이력 마지막 `20261202200000`. 칸 추가, 예약 검사에 설정 반영, 나누기·되돌리기는 `authenticated`만 실행·`anon` 불가, 내부 함수는 `authenticated` 실행 불가. 반 회차 수업 0건(데이터 변경 없음).
+
 ## 2026-12-01 회차권 반 회차 나누기 — 2026-12-01 운영 적용 완료
 
 - 파일: `20261202100000_lesson_ticket_half_split.sql`
