@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 
+import { DateField } from "@/components/operations/date-time-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -16,6 +17,7 @@ import type { LessonTypeChoice } from "./student-enrollment-edit-state";
 import {
   getEditTeacherChoices,
   getInstrumentScheduleError,
+  hasInstrumentScheduleChange,
   type InstrumentEditDraft,
 } from "./student-instrument-edit";
 import { StudentInstrumentEndButton } from "./student-instrument-end-button";
@@ -177,6 +179,21 @@ export function StudentInstrumentEditSection({
           })
         }
       />
+      {hasInstrumentScheduleChange(draft) ? (
+        <div className="grid gap-1 sm:max-w-xs">
+          <Label className="grid gap-1">
+            <span>변경 적용일</span>
+            <DateField
+              aria-label={`${labelPrefix}변경 적용일`}
+              value={draft.scheduleEffectiveFrom}
+              onValueChange={(scheduleEffectiveFrom) => onChange({ ...draft, scheduleEffectiveFrom })}
+            />
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            이 날짜부터 새 요일·시간·선생님으로 시간표가 바뀌어요. 그 전 일정과 출석한 수업은 그대로예요.
+          </p>
+        </div>
+      ) : null}
       {scheduleError ? (
         <p className="text-sm text-destructive">
           {label ? `${label}: ${scheduleError}` : scheduleError}

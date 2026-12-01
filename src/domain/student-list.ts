@@ -74,6 +74,8 @@ export type StudentListInstrument = {
   finalMonthlyFee: number;
   active: boolean;
   weeklySchedules?: StudentInstrumentWeeklySchedule[];
+  /** 요일·시간·선생님을 마지막으로 바꾼 적용일. 아직 오지 않았으면 화면에 "M/D부터 적용"을 보여 준다. */
+  scheduleEffectiveFrom?: string;
 };
 
 export type StudentMonthlyTuitionSummary = {

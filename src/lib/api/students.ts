@@ -41,6 +41,7 @@ export type StudentInstrumentSupabaseRow = {
   lesson_type?: string | null;
   sessions_per_month?: number | null;
   lesson_duration_minutes?: number | null;
+  schedule_effective_from?: string | null;
   weekdays: string[] | null;
   start_time?: string | null;
   end_time?: string | null;
@@ -292,7 +293,7 @@ type UpdateStudentEnrollmentsRpcResult = {
 };
 
 const STUDENT_LIST_SELECT =
-  "id, academy_id, name, age, birth_year, age_as_of_year, grade, grade_as_of_year, school, occupation, attendance_code, registered_on, status, suspended_at, withdrawn_at, retention_until, archived_at, student_contacts!student_contacts_academy_student_fk(id, created_at, relationship, phone, phone_last4), student_instruments!student_instruments_academy_student_fk(id, teacher_id, instrument_id, instrument_name, lesson_type, sessions_per_month, lesson_duration_minutes, weekdays, start_time, end_time, progress, lesson_fee, discount_total, discount_label, discount_kinds, referral_discount_month, referral_discount_amount, final_monthly_fee, active, student_instrument_weekly_schedules!student_iws_academy_instrument_fk(id, weekday, start_time, end_time), teachers!student_instruments_academy_teacher_fk(name))";
+  "id, academy_id, name, age, birth_year, age_as_of_year, grade, grade_as_of_year, school, occupation, attendance_code, registered_on, status, suspended_at, withdrawn_at, retention_until, archived_at, student_contacts!student_contacts_academy_student_fk(id, created_at, relationship, phone, phone_last4), student_instruments!student_instruments_academy_student_fk(id, teacher_id, instrument_id, instrument_name, lesson_type, sessions_per_month, lesson_duration_minutes, schedule_effective_from, weekdays, start_time, end_time, progress, lesson_fee, discount_total, discount_label, discount_kinds, referral_discount_month, referral_discount_amount, final_monthly_fee, active, student_instrument_weekly_schedules!student_iws_academy_instrument_fk(id, weekday, start_time, end_time), teachers!student_instruments_academy_teacher_fk(name))";
 const STATUS_TRANSITION_SELECT =
   "entity_type, entity_id, to_status, reason, changed_at";
 
@@ -822,6 +823,7 @@ function toStudentListInstrument(instrument: StudentInstrumentSupabaseRow) {
     lessonType: instrument.lesson_type ?? "academy",
     sessionsPerMonth: instrument.sessions_per_month ?? undefined,
     lessonDurationMinutes,
+    scheduleEffectiveFrom: instrument.schedule_effective_from ?? undefined,
     weekdayLabels: uniqueNonEmpty(
       weeklySchedules.map((schedule) => schedule.weekdayLabel),
     ),
