@@ -241,7 +241,7 @@ describe("registerPrivateLessonEvent", () => {
       {
         table: "lesson_events",
         select:
-          "id, academy_id, student_id, students!lesson_events_academy_student_fk(name), instrument_id, instrument_name, teacher_id, teachers!lesson_events_academy_teacher_fk(name), starts_at, ends_at, status, origin, ticket_grant_id, ticket_session_number, ticket_total_count",
+          "id, academy_id, student_id, students!lesson_events_academy_student_fk(name), instrument_id, instrument_name, teacher_id, teachers!lesson_events_academy_teacher_fk(name), starts_at, ends_at, status, origin, ticket_grant_id, ticket_session_number, ticket_total_count, ticket_half_session",
         eq: [
           ["academy_id", "academy-1"],
           ["teacher_id", "teacher-1"],
@@ -260,6 +260,7 @@ describe("registerPrivateLessonEvent", () => {
           series_id: null,
           source_lesson_event_id: null,
           counts_for_ticket: true,
+          ticket_half_session: false,
           instrument_id: "piano",
           instrument_name: "피아노",
           starts_at: "2026-08-21T15:00:00+09:00",

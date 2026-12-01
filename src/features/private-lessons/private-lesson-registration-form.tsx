@@ -79,6 +79,8 @@ export function PrivateLessonRegistrationForm({
   const [startTime, setStartTime] = useState("");
   const [minutesText, setMinutesText] = useState("");
   const [closureConfirmed, setClosureConfirmed] = useState(false);
+  /** 사용자가 "반 회차로 사용"을 직접 바꾼 값. 없으면 남은 회차와 레슨 시간으로 정한다. */
+  const [halfSessionChoice, setHalfSessionChoice] = useState<boolean | null>(null);
   const matchingClosures = getClosuresOnDate(closures, date);
   const allStudents = useMemo(
     () =>
@@ -98,13 +100,13 @@ export function PrivateLessonRegistrationForm({
   const instruments = [...new Map(allStudents.flatMap((student) =>
     student.instruments.filter((instrument) => availability.some((row) =>
       row.studentId === student.studentId && row.instrumentId === instrument.instrumentId &&
-      row.availableCount > 0,
+      hasBookableSession(row),
     )).map((instrument) => [instrument.instrumentId, instrument.instrumentName] as const),
   )).entries()];
   const students = allStudents.filter((student) =>
     student.instruments.some((instrument) => instrument.instrumentId === instrumentId) &&
     availability.some((row) => row.studentId === student.studentId &&
-      row.instrumentId === instrumentId && row.availableCount > 0),
+      row.instrumentId === instrumentId && hasBookableSession(row)),
   );
   const selectedStudent = students.find(
     (student) => student.studentId === studentId,
@@ -125,6 +127,13 @@ export function PrivateLessonRegistrationForm({
   const selectedAvailability = availability.find((row) =>
     row.studentId === studentId && row.instrumentId === instrumentId);
   const lessonMinutes = parseLessonMinutes(minutesText);
+  const halfAvailableCount = selectedAvailability?.halfAvailableCount ?? 0;
+  const fullAvailableCount = selectedAvailability?.availableCount ?? 0;
+  // 반 회차만 남았으면 반 회차로만 등록한다. 둘 다 있으면 평소 길이의 절반 이하일 때 미리 켠다.
+  const halfSessionForced = halfAvailableCount > 0 && fullAvailableCount === 0;
+  const isShortLesson = Boolean(lessonMinutes && selectedInstrument?.lessonMinutes
+    && lessonMinutes * 2 <= selectedInstrument.lessonMinutes);
+  const useHalfSession = halfAvailableCount > 0 && (halfSessionForced || (halfSessionChoice ?? isShortLesson));
   const isMinutesInvalid = Boolean(selectedInstrument) && !lessonMinutes;
   const minutesErrorId = useId();
   const startAt = date && startTime ? `${date}T${startTime}` : "";
@@ -146,7 +155,7 @@ export function PrivateLessonRegistrationForm({
     Boolean(selectedStudent) &&
     Boolean(selectedInstrument) &&
     Boolean(selectedTeacher) &&
-    (selectedAvailability?.availableCount ?? 0) > 0 &&
+    (useHalfSession || fullAvailableCount > 0) &&
     Boolean(startAt) &&
     Boolean(endAt) &&
     !conflictNotice &&
@@ -187,6 +196,7 @@ export function PrivateLessonRegistrationForm({
           teacherName: selectedTeacher.teacherName,
           startAt: toSeoulIsoOffset(startAt),
           endAt: toSeoulIsoOffset(endAt),
+          halfSession: useHalfSession,
         });
       }}
     >
@@ -352,6 +362,23 @@ export function PrivateLessonRegistrationForm({
         </Label>
       </div>
 
+      {halfAvailableCount > 0 ? (
+        <div className="grid gap-1">
+          <Label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={useHalfSession}
+              disabled={halfSessionForced}
+              onCheckedChange={(value) => setHalfSessionChoice(value === true)}
+            />
+            반 회차로 사용 (남은 반 회차 {halfAvailableCount}개)
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            나눈 반 회차를 쓰면 선생님 급여와 환불은 1회의 절반으로 계산해요.
+            {halfSessionForced ? " 지금은 반 회차만 남아 있어요." : ""}
+          </p>
+        </div>
+      ) : null}
+
       {conflictNotice ? (
         <p className="text-sm font-medium text-destructive" role="alert">
           {conflictNotice}
@@ -400,3 +427,7 @@ function buildLocalAvailability(
   });
 }
 
+/** 일반 회차나 나눈 반 회차 중 하나라도 예약할 수 있는지. */
+function hasBookableSession(row: PrivateLessonAvailability) {
+  return row.availableCount > 0 || (row.halfAvailableCount ?? 0) > 0;
+}

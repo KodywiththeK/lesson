@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  getPaidRemainingCount,
   validateLessonTicketAdjustment,
   type LessonTicketAdjustmentInput,
   type LessonTicketListRow,
@@ -85,7 +86,7 @@ function LessonTicketAdjustForm({
   onSubmit: (input: LessonTicketAdjustmentInput) => void;
 }) {
   const paidTotalCount = ticket.totalGrantedCount - (ticket.serviceTotalCount ?? 0);
-  const paidRemainingCount = ticket.remainingCount - (ticket.serviceRemainingCount ?? 0);
+  const paidRemainingCount = getPaidRemainingCount(ticket);
   const [totalGrantedCountText, setTotalGrantedCountText] = useState(String(paidTotalCount));
   const [remainingCountText, setRemainingCountText] = useState(String(paidRemainingCount));
   const [validUntil, setValidUntil] = useState(ticket.validUntil);

@@ -45,7 +45,10 @@ export type PrivateLessonAvailability = {
   instrumentId: string;
   remainingCount: number;
   reservedCount: number;
+  /** 일반 수업에 쓸 수 있는 회차(나눈 반 회차 제외). */
   availableCount: number;
+  /** 나눈 반 회차 중 아직 예약하지 않은 수. 로컬(데모) 계산에서는 비어 있다. */
+  halfAvailableCount?: number;
 };
 
 export type PrivateLessonAvailabilitySupabaseClient = {
@@ -58,6 +61,7 @@ export type PrivateLessonAvailabilitySupabaseClient = {
     remaining_count: number;
     reserved_count: number;
     available_count: number;
+    half_available_count?: number | null;
   }>>>;
 };
 
@@ -77,6 +81,7 @@ export async function fetchPrivateLessonAvailability(
     remainingCount: row.remaining_count,
     reservedCount: row.reserved_count,
     availableCount: row.available_count,
+    halfAvailableCount: row.half_available_count ?? 0,
   }));
 }
 
@@ -129,6 +134,7 @@ export type PrivateLessonEventSupabaseRow = {
   ticket_grant_id?: string | null;
   ticket_session_number?: number | null;
   ticket_total_count?: number | null;
+  ticket_half_session?: boolean | null;
   origin?: string | null;
 };
 
@@ -265,6 +271,8 @@ export type RegisterPrivateLessonEventInput = {
   teacherName: string;
   startAt: string;
   endAt: string;
+  /** 나눈 반 회차로 쓰는 수업. 급여·환불은 1회의 절반으로 계산한다. */
+  halfSession?: boolean;
 };
 
 export type CancelPrivateLessonAttendanceInput = {
@@ -290,7 +298,7 @@ const PRIVATE_LESSON_STUDENT_OPTIONS_SELECT =
   "id, academy_id, name, student_instruments!student_instruments_academy_student_fk(id, instrument_id, instrument_name, lesson_type, active, teacher_id, sessions_per_month, lesson_duration_minutes, start_time, end_time)";
 const PRIVATE_LESSON_TEACHER_OPTIONS_SELECT = "id, academy_id, name, part, status";
 const PRIVATE_LESSON_EVENT_SELECT =
-  "id, academy_id, student_id, students!lesson_events_academy_student_fk(name), instrument_id, instrument_name, teacher_id, teachers!lesson_events_academy_teacher_fk(name), starts_at, ends_at, status, origin, ticket_grant_id, ticket_session_number, ticket_total_count";
+  "id, academy_id, student_id, students!lesson_events_academy_student_fk(name), instrument_id, instrument_name, teacher_id, teachers!lesson_events_academy_teacher_fk(name), starts_at, ends_at, status, origin, ticket_grant_id, ticket_session_number, ticket_total_count, ticket_half_session";
 
 export async function fetchPrivateLessonRegistrationOptions(
   supabase: PrivateLessonRegistrationOptionsSupabaseClient,
@@ -401,6 +409,7 @@ export async function registerPrivateLessonEvent(
       series_id: null,
       source_lesson_event_id: null,
       counts_for_ticket: true,
+      ticket_half_session: input.halfSession ?? false,
       instrument_id: input.instrumentId,
       instrument_name: input.instrumentName,
       starts_at: input.startAt,
@@ -565,6 +574,7 @@ function toPrivateLesson(row: PrivateLessonEventSupabaseRow): PrivateLesson {
     ticketGrantId: row.ticket_grant_id ?? undefined,
     ticketSessionNumber: row.ticket_session_number ?? undefined,
     ticketTotalCount: row.ticket_total_count ?? undefined,
+    ...(row.ticket_half_session ? { halfSession: true } : {}),
     origin: "private",
     originLabel: "개인레슨",
   };

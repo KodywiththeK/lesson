@@ -346,6 +346,18 @@ describe("formatPrivateLessonScheduleCopyText", () => {
 });
 
 describe("buildPrivateLessonSessionLabels", () => {
+  it("나눈 반 회차 수업은 회차 표시에 반을 붙인다", () => {
+    const labels = buildPrivateLessonSessionLabels(
+      [
+        { id: "h1", academyId: "a", studentId: "s", studentName: "김", instrumentId: "violin", instrumentName: "바이올린",
+          teacherId: "t", teacherName: "박", startAt: "2026-08-25T10:00:00+09:00", endAt: "2026-08-25T10:20:00+09:00",
+          status: "scheduled", ticketSessionNumber: 2, ticketTotalCount: 9, halfSession: true },
+      ],
+      [],
+    );
+    expect(labels.get("h1")).toBe("2/9 반");
+  });
+
   const base = {
     academyId: "academy-1",
     studentId: "student-1",

@@ -406,6 +406,31 @@ describe("buildCompletedLessonRevenues — 명세 공식", () => {
     expect(revenues[0].lessonRevenue).toBe(35_000);
   });
 
+  it("나눈 반 회차 수업은 1회 레슨비의 절반으로 계산한다", () => {
+    const revenues = buildCompletedLessonRevenues(
+      [
+        lesson("h1", "2026-08-05T10:00:00+09:00", { lessonKind: "private", monthlyLessonFee: 0, halfSession: true }),
+        lesson("h2", "2026-08-06T10:00:00+09:00", { lessonKind: "private", monthlyLessonFee: 0, halfSession: true }),
+      ],
+      {
+        academyId,
+        month: "2026-08",
+        privateLessonFees: [
+          {
+            studentId: "student-1",
+            instrumentName: "바이올린",
+            registeredAt: "2026-08-01",
+            validUntil: "2026-08-31",
+            grantedCount: 4,
+            paidAmount: 140_000,
+          },
+        ],
+      },
+    );
+
+    expect(revenues.map((revenue) => revenue.lessonRevenue)).toEqual([17_500, 17_500]);
+  });
+
   it("월 경계는 한국 시간으로 판정한다(UTC 8/31 15:00은 9월 1일)", () => {
     const revenues = buildCompletedLessonRevenues(
       [lesson("l1", "2026-08-31T15:00:00Z"), lesson("l2", "2026-08-31T14:00:00Z")],
