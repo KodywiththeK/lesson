@@ -95,13 +95,22 @@ describe("mainNavigation", () => {
     ]);
   });
 
-  it("설정 메뉴는 맨 위 알림 설정, 학원 설정 맨 앞 학원 정보와 기존 설정 하위 메뉴를 가진다", () => {
+  it("설정 메뉴는 맨 위 알림 설정, 학원 설정 맨 앞 학원 정보·악기·수업과 기존 설정 하위 메뉴를 가진다", () => {
     const settingsNavigation = mainNavigation.find((item) => item.label === "설정");
 
     expect(settingsNavigation?.href).toBe("/settings/notifications");
-    expect(settingsNavigation?.children?.map((item) => item.label)).toEqual(["알림 설정", "학원 정보", "레슨시간표", "회차권 설정", "카드 수수료", "선생님", "직원 및 가입 신청"]);
-    expect(settingsNavigation?.children?.map((item) => item.href)).toEqual(["/settings/notifications", "/settings/academy", "/settings/lesson-schedule", "/settings/lesson-tickets", "/settings/card-fees", "/settings/teachers", "/settings/members"]);
-    // 학원 정보는 레슨시간표 설정과 같이 원장·데스크가 연다(돈 항목이 아니다).
-    expect(settingsNavigation?.children?.map((item) => item.feature)).toEqual(["my-notifications", "lesson-calendar-settings", "lesson-calendar-settings", "settings", "settings", "settings", "settings"]);
+    expect(settingsNavigation?.children?.map((item) => item.label)).toEqual(["알림 설정", "학원 정보", "악기·수업", "레슨시간표", "회차권 설정", "카드 수수료", "선생님", "직원 및 가입 신청"]);
+    expect(settingsNavigation?.children?.map((item) => item.href)).toEqual(["/settings/notifications", "/settings/academy", "/settings/instruments", "/settings/lesson-schedule", "/settings/lesson-tickets", "/settings/card-fees", "/settings/teachers", "/settings/members"]);
+    // 학원 정보·악기·수업은 레슨시간표 설정과 같이 원장·데스크가 연다(돈 항목이 아니다).
+    expect(settingsNavigation?.children?.map((item) => item.feature)).toEqual(["my-notifications", "lesson-calendar-settings", "lesson-calendar-settings", "lesson-calendar-settings", "settings", "settings", "settings", "settings"]);
+  });
+
+  it("메뉴 설명은 악기를 고정하지 않고 '학원레슨'이라고 쓴다", () => {
+    const descriptions = mainNavigation
+      .flatMap((item) => [item, ...(item.children ?? [])])
+      .map((item) => item.description);
+
+    expect(descriptions.filter((description) => description.includes("학원 피아노"))).toEqual([]);
+    expect(descriptions).toContain("학원레슨 정기/비정기 레슨표를 관리합니다.");
   });
 });
