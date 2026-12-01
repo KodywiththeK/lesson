@@ -16,7 +16,7 @@
 - `pnpm test:run`: CI형 Vitest 단일 실행을 수행한다.
 - `pnpm test:watch`: Vitest watch 모드를 명시적으로 실행한다.
 - `pnpm test:components`: 컴포넌트 테스트 프로젝트만 실행한다.
-- `pnpm build:demo`: 데모 데이터(`NEXT_PUBLIC_E2E_DEMO=1`)로 production build를 만든다. `test:e2e`와 `screenshots`가 함께 쓴다.
+- `pnpm build:demo`: 데모 데이터(`NEXT_PUBLIC_E2E_DEMO=1`)로 production build를 만든다. `test:e2e`와 `screenshots`가 함께 쓴다. Supabase 공개 주소·키가 쉘에 없으면 가짜 로컬 값(`http://127.0.0.1:54321`)을 넣는다. `.env.local`이 없는 자동 개발 작업 폴더에서도 같은 결과가 나오게 하고, 데모 빌드가 운영 DB를 가리키지 않게 하려는 것이다. 응답은 e2e가 `page.route`로 가짜로 채운다.
 - `pnpm test:e2e`: 데모 빌드 뒤 Playwright E2E를 실행한다. 기본 포트는 `127.0.0.1:3107`이다.
 - `pnpm test:e2e:ui`: Playwright UI 모드로 디버깅한다.
 - `pnpm verify`: `lint` → `typecheck` → `test:run`을 차례로 실행한다. 자동 개발(`docs/auto-dev/dev-team.md`)의 커밋 전 기본 검증이다. 화면이 넓게 바뀌면 `pnpm test:e2e`를 더한다.
