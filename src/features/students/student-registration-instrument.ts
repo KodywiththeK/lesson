@@ -4,7 +4,7 @@ import {
   isReferralMonthMissing,
   type LessonFeeDraft,
 } from "@/domain/lesson-fee-draft";
-import type { InstrumentLessonType } from "@/domain/academy-instruments";
+import { INSTRUMENT_LESSON_TYPE_LABELS, type InstrumentLessonType } from "@/domain/academy-instruments";
 import { getLessonScheduleValidationError } from "@/domain/student-registration";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
@@ -29,10 +29,7 @@ export type StudentRegistrationInstrumentDraft = {
   fee: LessonFeeDraft;
 };
 
-export const STUDENT_LESSON_TYPE_LABELS: Record<StudentLessonType, string> = {
-  academy: "학원레슨",
-  private: "개인레슨",
-};
+export const STUDENT_LESSON_TYPE_LABELS = INSTRUMENT_LESSON_TYPE_LABELS;
 
 /** 수업 형태는 악기 표(`getInstrumentLessonTypes`)에서 고른 것 중 하나를 넘긴다. 보통 첫 번째다. */
 export function createRegistrationInstrumentDraft(

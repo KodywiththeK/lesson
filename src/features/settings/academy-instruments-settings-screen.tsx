@@ -16,7 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   DEFAULT_ACADEMY_INSTRUMENTS,
+  INSTRUMENT_LESSON_TYPE_LABELS,
   INSTRUMENT_NAME_MAX_LENGTH,
+  getOfferedLessonTypes,
   getSelectableInstruments,
   moveInstrument,
   validateAcademyInstrumentInput,
@@ -309,12 +311,12 @@ function InstrumentForm({
         <fieldset className="flex h-10 items-center gap-4">
           <legend className="sr-only">수업 형태</legend>
           <LessonTypeCheckbox
-            label="학원레슨"
+            label={INSTRUMENT_LESSON_TYPE_LABELS.academy}
             checked={draft.offersAcademy}
             onCheckedChange={(offersAcademy) => onChange({ ...draft, offersAcademy })}
           />
           <LessonTypeCheckbox
-            label="개인레슨"
+            label={INSTRUMENT_LESSON_TYPE_LABELS.private}
             checked={draft.offersPrivate}
             onCheckedChange={(offersPrivate) => onChange({ ...draft, offersPrivate })}
           />
@@ -394,8 +396,8 @@ function MoveButton({
 }
 
 function describeLessonTypes(instrument: AcademyInstrument) {
-  return [instrument.offersAcademy ? "학원레슨" : null, instrument.offersPrivate ? "개인레슨" : null]
-    .filter(Boolean)
+  return getOfferedLessonTypes(instrument)
+    .map((lessonType) => INSTRUMENT_LESSON_TYPE_LABELS[lessonType])
     .join(" · ");
 }
 

@@ -1,6 +1,7 @@
 import {
   getInstrumentLessonTypes,
   getSelectableInstruments,
+  LESSON_TYPE_ORDER,
   type AcademyInstrument,
 } from "@/domain/academy-instruments";
 import { isReferralMonthMissing } from "@/domain/lesson-fee-draft";
@@ -154,8 +155,6 @@ export type EffectiveEnrollmentKey = {
 
 /** 기존 수강 섹션에서 고를 수 있는 수업 형태 하나. 고를 수 없으면 이유를 함께 준다. */
 export type LessonTypeChoice = { lessonType: StudentLessonType; disabledReason?: string };
-
-const LESSON_TYPE_ORDER: StudentLessonType[] = ["academy", "private"];
 
 /**
  * 저장 후 활성으로 남는 수강의 (악기, 수업 형태). 종료 예정이 아닌 기존 수강은 현재 초안의 수업 형태,

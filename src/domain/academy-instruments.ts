@@ -39,7 +39,24 @@ export const DEFAULT_ACADEMY_INSTRUMENTS: readonly AcademyInstrument[] = [
   { id: "flute", name: "플루트", offersAcademy: false, offersPrivate: true, archived: false },
 ];
 
-const LESSON_TYPE_ORDER: InstrumentLessonType[] = ["academy", "private"];
+export const LESSON_TYPE_ORDER: readonly InstrumentLessonType[] = ["academy", "private"];
+
+export const INSTRUMENT_LESSON_TYPE_LABELS: Record<InstrumentLessonType, string> = {
+  academy: "학원레슨",
+  private: "개인레슨",
+};
+
+/** 악기 하나가 켠 수업 형태, 학원레슨·개인레슨 순서. */
+export function getOfferedLessonTypes(instrument: AcademyInstrument): InstrumentLessonType[] {
+  return LESSON_TYPE_ORDER.filter((lessonType) =>
+    lessonType === "academy" ? instrument.offersAcademy : instrument.offersPrivate,
+  );
+}
+
+/** 표 선택지 뒤에 표에 없는 저장값(보관·옛 값)을 붙인다. 이미 저장한 값을 화면에서 잃지 않게 한다. */
+export function withSavedNames(names: readonly string[], saved: readonly string[]): string[] {
+  return [...new Set([...names, ...saved])];
+}
 
 /** 읽은 표에 쓰는 악기가 하나도 없으면(새 학원, 읽기 실패) 기본 악기로 동작한다. */
 export function resolveAcademyInstruments(
@@ -65,11 +82,7 @@ export function getInstrumentLessonTypes(
     instruments.find((candidate) => candidate.id === target.id) ??
     instruments.find((candidate) => candidate.name === target.name);
 
-  if (!instrument) return ["private"];
-
-  return LESSON_TYPE_ORDER.filter((lessonType) =>
-    lessonType === "academy" ? instrument.offersAcademy : instrument.offersPrivate,
-  );
+  return instrument ? getOfferedLessonTypes(instrument) : ["private"];
 }
 
 /** 저장 전 검사. 서버 RPC(`save_academy_instrument`)와 같은 규칙과 문구다. */

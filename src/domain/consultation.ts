@@ -1,3 +1,5 @@
+import { withSavedNames } from "./academy-instruments";
+
 /**
  * 상담 폼의 악기 선택지. 악기 표의 고를 수 있는 악기 이름(원생 등록 폼과 같은 목록·순서)에,
  * 저장된 상담의 악기가 표에 없으면(보관·이름 변경) 지우지 않도록 뒤에 더한다.
@@ -6,7 +8,7 @@ export function getConsultationInstrumentOptions(
   instrumentNames: readonly string[],
   savedInstrumentNames: readonly string[],
 ): string[] {
-  return [...new Set([...instrumentNames, ...savedInstrumentNames])];
+  return withSavedNames(instrumentNames, savedInstrumentNames);
 }
 
 /** 접수일로부터 이 기간이 지난 상담 기록은 개인정보 보관 기간이 끝나 삭제 대상이 된다. */

@@ -4,6 +4,7 @@ import {
   type PageSizeOption,
 } from "./common-list";
 import type { TeacherPayType, TeacherStatus } from "./teacher";
+import { withSavedNames } from "./academy-instruments";
 
 export type TeacherWorkSchedule = {
   scheduleId?: string;
@@ -98,7 +99,7 @@ export function buildTeacherList(
 export function buildTeacherPartFormOptions(instrumentNames: readonly string[], currentPart: string | undefined) {
   const part = currentPart?.trim();
 
-  return part && !instrumentNames.includes(part) ? [...instrumentNames, part] : [...instrumentNames];
+  return withSavedNames(instrumentNames, part ? [part] : []);
 }
 
 export function formatTeacherPayType(payType: TeacherPayType) {
