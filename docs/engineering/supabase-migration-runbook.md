@@ -35,6 +35,17 @@
 - `supabase/config.toml`은 CLI v3 형식이다(`[inbucket]` → `[local_smtp]`, `auth.sms.enable_signup` → `auth.sms.enabled`).
 - `seed.sql`은 원장 권한이 필요한 trigger(선생님 계정 연결 등) 때문에 데모 원장으로 `request.jwt.claims`를 지정해 실행하고 끝에서 해제한다. 개인레슨 일정은 회차권(입금완료)과 등록 이력보다 뒤에 넣는다.
 
+## 2026-12-01 회차권 반 회차 나누기 — 2026-12-01 운영 적용 완료
+
+- 파일: `20261202100000_lesson_ticket_half_split.sql`
+  - `lesson_ticket_splits` 표(RLS 켬, 원장·데스크 조회, 쓰기는 RPC만), `lesson_events.ticket_half_session`
+  - 다시 만든 함수: `private_lesson_grant_available_count`, `guard_private_lesson_reservation`, `assign_private_ticket_usage`, `lesson_ticket_refund_context`, `calculate_verified_payroll_breakdown`, `get_private_lesson_availability`(반환 칸 추가로 drop 후 생성)
+  - 새 함수: `private_lesson_grant_half_counts`, `private_lesson_grant_half_available_count`, `pick_private_lesson_half_grant`, `split_lesson_ticket_sessions`
+- 적용 결과(2026-12-01)
+  - 적용 전: 다시 만드는 운영 함수 6개 본문 md5가 기준 migration(`20261114000300`, `20261114000600` 2개, `20261027144316`, `20261114000500`, `20261028055929`)과 모두 같음을 확인. `--dry-run` 대상 1건.
+  - 적용 후(읽기 전용 조회): 원격 이력 마지막 `20261202100000`. 표·RLS·칸 생성, 급여·환불·차감·예약 함수에 반 회차 반영. 나누기·예약 가능 조회는 `authenticated`만 실행, `anon` 불가, 내부 계산 함수는 `authenticated` 실행 불가. 반 회차 수업 0건(데이터 변경 없음).
+  - 적용과 화면 배포 사이: 옛 화면은 예약 가능 조회의 새 칸을 무시하고, 새 칸 기본값(false)으로 수업을 등록하므로 그대로 동작한다.
+
 ## 2026-12-01 원생 요일 변경 적용일 — 2026-12-01 운영 적용 완료
 
 - 파일: `20261202000000_student_schedule_effective_date.sql`
