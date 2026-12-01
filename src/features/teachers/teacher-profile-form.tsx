@@ -33,8 +33,6 @@ import type { TeacherProfileMutationInput } from "@/lib/api/teachers";
 /** 등록·수정 폼이 내보내는 값. 급여·주민등록번호 항목은 원장 화면에서만 채워진다. */
 export type TeacherFormInput = Omit<TeacherProfileMutationInput, "academyId" | "teacherId">;
 
-const DEFAULT_PART = "피아노";
-
 export const teacherPayTypeOptions: Array<{ value: TeacherPayType; label: string }> = [
   { value: "monthly", label: formatTeacherPayType("monthly") },
   { value: "hourly", label: formatTeacherPayType("hourly") },
@@ -57,6 +55,8 @@ export function toWeekdayLabel(value: string) {
 
 type TeacherProfileFormProps = {
   initialTeacher?: TeacherListRow;
+  /** 담당 파트 선택지. 악기 표에서 고를 수 있는 악기 이름, 표 순서대로. */
+  instrumentNames: readonly string[];
   submitLabel: string;
   isSubmitting: boolean;
   /** 급여 설정과 주민등록번호는 원장만 입력한다. 아니면 칸을 보여 주지 않고 값도 보내지 않는다. */
@@ -66,6 +66,7 @@ type TeacherProfileFormProps = {
 
 export function TeacherProfileForm({
   initialTeacher,
+  instrumentNames,
   submitLabel,
   isSubmitting,
   isOwner,
@@ -73,7 +74,10 @@ export function TeacherProfileForm({
 }: TeacherProfileFormProps) {
   const initialSalary = getInitialSalaryState(initialTeacher);
   const [name, setName] = useState(initialTeacher?.name ?? "");
-  const [part, setPart] = useState(initialTeacher?.part ?? DEFAULT_PART);
+  const partOptions = buildTeacherPartFormOptions(instrumentNames, initialTeacher?.part);
+  const [selectedPart, setPart] = useState(initialTeacher?.part ?? "");
+  // 새 선생님은 고르기 전까지 첫 악기다. 악기 표가 폼을 연 뒤에 읽혀도 선택지 안의 값을 쓴다.
+  const part = selectedPart || (partOptions[0] ?? "");
   const [contact, setContact] = useState(initialTeacher?.contact ?? "");
   const registeredAt = initialTeacher?.registeredAt ?? getFinanceToday();
   const [contractStartOn, setContractStartOn] = useState(
@@ -186,7 +190,7 @@ export function TeacherProfileForm({
             value={part}
             onChange={(event) => setPart(event.target.value)}
           >
-            {buildTeacherPartFormOptions(initialTeacher?.part).map((option) => (
+            {partOptions.map((option) => (
               <NativeSelectOption key={option} value={option}>
                 {option}
               </NativeSelectOption>

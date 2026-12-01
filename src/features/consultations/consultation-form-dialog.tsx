@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  CONSULTATION_INSTRUMENT_NAMES,
+  getConsultationInstrumentOptions,
   CONSULTATION_MAX_AGE,
   CONSULTATION_MAX_LENGTH,
   validateConsultationForm,
@@ -41,6 +41,8 @@ type ConsultationFormDialogProps = {
   description: string;
   /** 수정할 때 저장된 값. 없으면 빈 폼으로 시작한다. */
   initialValues?: ConsultationFormValues;
+  /** 악기 선택지. 악기 표에서 고를 수 있는 악기 이름, 표 순서대로. */
+  instrumentNames: readonly string[];
   isSubmitting: boolean;
   onSubmit: (profile: ConsultationProfile) => void;
 };
@@ -53,6 +55,7 @@ export function ConsultationFormDialog({
   title,
   description,
   initialValues = EMPTY_FORM_VALUES,
+  instrumentNames,
   isSubmitting,
   onSubmit,
 }: ConsultationFormDialogProps) {
@@ -67,6 +70,7 @@ export function ConsultationFormDialog({
         <ConsultationForm
           formLabel={`${title} 입력`}
           initialValues={initialValues}
+          instrumentNames={instrumentNames}
           isSubmitting={isSubmitting}
           onSubmit={onSubmit}
         />
@@ -78,17 +82,20 @@ export function ConsultationFormDialog({
 function ConsultationForm({
   formLabel,
   initialValues,
+  instrumentNames,
   isSubmitting,
   onSubmit,
 }: {
   formLabel: string;
   initialValues: ConsultationFormValues;
+  instrumentNames: readonly string[];
   isSubmitting: boolean;
   onSubmit: (profile: ConsultationProfile) => void;
 }) {
   const [values, setValues] = useState(initialValues);
   const disabledReasonId = useId();
-  const validation = validateConsultationForm(values);
+  const instrumentOptions = getConsultationInstrumentOptions(instrumentNames, initialValues.instrumentNames);
+  const validation = validateConsultationForm(values, instrumentOptions);
   const canSubmit = validation.ok && !isSubmitting;
 
   function changeField<TField extends keyof ConsultationFormValues>(
@@ -172,7 +179,7 @@ function ConsultationForm({
           악기 선택 <span className="text-muted-foreground">(복수 선택 가능)</span>
         </legend>
         <div className="grid grid-cols-2 gap-2 rounded-md border border-border bg-background p-3 sm:grid-cols-4">
-          {CONSULTATION_INSTRUMENT_NAMES.map((instrumentName) => (
+          {instrumentOptions.map((instrumentName) => (
             <Label key={instrumentName} className="flex items-center gap-2">
               <Checkbox
                 aria-label={`${instrumentName} 선택`}

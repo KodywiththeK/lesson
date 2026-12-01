@@ -17,7 +17,7 @@ import {
   getLessonTypeChoices,
   type EnrollmentEdits,
 } from "./student-enrollment-edit-state";
-import { instrumentOptions } from "./student-form-options";
+import { DEFAULT_ACADEMY_INSTRUMENTS, type AcademyInstrument } from "@/domain/academy-instruments";
 
 const teachers = [
   { teacherId: "teacher-1", name: "박선생", part: "피아노" },
@@ -87,9 +87,13 @@ function studentWith(instruments: StudentListInstrument[]): StudentListRow {
   };
 }
 
-const cello = instrumentOptions.find((option) => option.id === "cello")!;
-const flute = instrumentOptions.find((option) => option.id === "flute")!;
-const pianoOption = instrumentOptions.find((option) => option.id === "piano")!;
+const cello = DEFAULT_ACADEMY_INSTRUMENTS.find((option) => option.id === "cello")!;
+const flute = DEFAULT_ACADEMY_INSTRUMENTS.find((option) => option.id === "flute")!;
+const pianoOption = DEFAULT_ACADEMY_INSTRUMENTS.find((option) => option.id === "piano")!;
+
+function createEdits(student: StudentListRow, instruments: readonly AcademyInstrument[] = DEFAULT_ACADEMY_INSTRUMENTS) {
+  return createEnrollmentEdits(student, instruments);
+}
 
 function reduce(edits: EnrollmentEdits, ...actions: Parameters<typeof enrollmentEditsReducer>[1][]) {
   return actions.reduce(enrollmentEditsReducer, edits);
@@ -97,7 +101,7 @@ function reduce(edits: EnrollmentEdits, ...actions: Parameters<typeof enrollment
 
 describe("createEnrollmentEdits", () => {
   it("활성 악기마다 studentInstrumentId를 키로 초안을 만들고 종료·추가는 비워 둔다", () => {
-    const edits = createEnrollmentEdits(studentWith([piano, violin]));
+    const edits = createEdits(studentWith([piano, violin]));
 
     expect(Object.keys(edits.drafts)).toEqual(["si-piano", "si-violin"]);
     expect(edits.drafts["si-violin"]).toMatchObject({ teacherId: "teacher-2", lessonType: "private" });
@@ -107,7 +111,7 @@ describe("createEnrollmentEdits", () => {
 });
 
 describe("수강 종료 예정", () => {
-  const twoInstruments = () => createEnrollmentEdits(studentWith([piano, violin]));
+  const twoInstruments = () => createEdits(studentWith([piano, violin]));
 
   it("활성 악기가 둘이면 하나를 종료 예정으로 표시하고 입력한 초안은 남겨 되돌릴 수 있다", () => {
     const edited = reduce(twoInstruments(), {
@@ -133,11 +137,11 @@ describe("수강 종료 예정", () => {
     expect(
       reduce(oneEnded, { type: "endInstrument", studentInstrumentId: "si-piano" }).endedIds,
     ).toEqual(["si-violin"]);
-    expect(canEndInstrument(createEnrollmentEdits(studentWith([piano])), "si-piano")).toBe(false);
+    expect(canEndInstrument(createEdits(studentWith([piano])), "si-piano")).toBe(false);
   });
 
   it("새로 추가한 악기가 있으면 기존 악기를 모두 종료 예정으로 바꿀 수 있다", () => {
-    const withAdded = reduce(createEnrollmentEdits(studentWith([violin])), {
+    const withAdded = reduce(createEdits(studentWith([violin])), {
       type: "addInstrument",
       instrument: cello,
       teachers,
@@ -151,7 +155,7 @@ describe("수강 종료 예정", () => {
   });
 
   it("기존 악기를 모두 종료 예정으로 표시했다면 추가한 마지막 악기는 지울 수 없고, 되돌리면 지울 수 있다", () => {
-    const withAdded = reduce(createEnrollmentEdits(studentWith([violin])), {
+    const withAdded = reduce(createEdits(studentWith([violin])), {
       type: "addInstrument",
       instrument: cello,
       teachers,
@@ -170,7 +174,7 @@ describe("수강 종료 예정", () => {
   });
 
   it("수강을 끝낸(비활성) 악기는 종료할 수 없다", () => {
-    const edits = createEnrollmentEdits(
+    const edits = createEdits(
       studentWith([{ ...piano, active: false }]),
     );
 
@@ -180,15 +184,32 @@ describe("수강 종료 예정", () => {
 
 describe("악기 추가", () => {
   it("이미 수강 중인 악기·수업 형태는 고를 수 없고 피아노는 남은 수업 형태만 고를 수 있다", () => {
-    const edits = createEnrollmentEdits(studentWith([piano, violin]));
+    const edits = createEdits(studentWith([piano, violin]));
 
     expect(getAvailableLessonTypes(edits, pianoOption)).toEqual(["private"]);
-    expect(getAvailableLessonTypes(edits, instrumentOptions.find((o) => o.id === "violin")!)).toEqual([]);
+    expect(getAvailableLessonTypes(edits, DEFAULT_ACADEMY_INSTRUMENTS.find((o) => o.id === "violin")!)).toEqual([]);
     expect(getAddableInstruments(edits).map((option) => option.name)).toEqual(["피아노", "첼로", "플루트"]);
   });
 
+  it("악기 표를 따른다: 학원레슨을 켠 악기, 보관하지 않은 악기만 추가하고 이름을 바꿔도 같은 악기로 본다", () => {
+    const instruments: AcademyInstrument[] = [
+      { id: "piano", name: "피아노", offersAcademy: false, offersPrivate: true, archived: false },
+      { id: "violin", name: "바이올린(성인)", offersAcademy: true, offersPrivate: true, archived: false },
+      { id: "cello", name: "첼로", offersAcademy: false, offersPrivate: true, archived: true },
+      { id: "flute", name: "플루트", offersAcademy: false, offersPrivate: true, archived: false },
+    ];
+    const edits = createEdits(studentWith([violin]), instruments);
+
+    expect(getAddableInstruments(edits).map((option) => option.name)).toEqual(["피아노", "바이올린(성인)", "플루트"]);
+    expect(getAvailableLessonTypes(edits, instruments[1])).toEqual(["academy"]);
+    expect(getLessonTypeChoices(edits, "si-violin")).toEqual([
+      { lessonType: "academy" },
+      { lessonType: "private" },
+    ]);
+  });
+
   it("종료 예정으로 표시한 악기·수업 형태도 저장 전까지는 수강 중으로 보고 고를 수 없다", () => {
-    const edits = reduce(createEnrollmentEdits(studentWith([piano, violin])), {
+    const edits = reduce(createEdits(studentWith([piano, violin])), {
       type: "endInstrument",
       studentInstrumentId: "si-violin",
     });
@@ -197,7 +218,7 @@ describe("악기 추가", () => {
   });
 
   it("추가하면 사용할 수 있는 첫 수업 형태로 초안과 오늘 시작일을 만든다", () => {
-    const edits = reduce(createEnrollmentEdits(studentWith([piano])), {
+    const edits = reduce(createEdits(studentWith([piano])), {
       type: "addInstrument",
       instrument: pianoOption,
       teachers,
@@ -212,7 +233,7 @@ describe("악기 추가", () => {
   });
 
   it("같은 악기를 두 번 추가하면 남은 수업 형태만 쓰고, 더 고를 형태가 없으면 추가하지 않는다", () => {
-    const first = reduce(createEnrollmentEdits(studentWith([violin])), {
+    const first = reduce(createEdits(studentWith([violin])), {
       type: "addInstrument",
       instrument: pianoOption,
       teachers,
@@ -238,7 +259,7 @@ describe("악기 추가", () => {
 
   it("추가한 섹션은 수정하고 저장 전에 지울 수 있고 키는 겹치지 않는다", () => {
     const added = reduce(
-      createEnrollmentEdits(studentWith([violin])),
+      createEdits(studentWith([violin])),
       { type: "addInstrument", instrument: cello, teachers, startedOn: "2026-10-17" },
       { type: "addInstrument", instrument: flute, teachers, startedOn: "2026-10-17" },
     );
@@ -265,7 +286,7 @@ describe("악기 추가", () => {
 
   it("같은 이름의 추가 악기는 수업 형태를 덧붙여 구분한다", () => {
     const edits = reduce(
-      createEnrollmentEdits(studentWith([violin])),
+      createEdits(studentWith([violin])),
       { type: "addInstrument", instrument: pianoOption, teachers, startedOn: "2026-10-17" },
       { type: "addInstrument", instrument: pianoOption, teachers, startedOn: "2026-10-17" },
       { type: "addInstrument", instrument: cello, teachers, startedOn: "2026-10-17" },
@@ -299,7 +320,7 @@ function changeLessonType(
 
 describe("수업 형태 충돌 사전 차단", () => {
   it("저장 후 모습의 (악기, 수업 형태)를 모은다: 기존 수강은 현재 초안 형태, 종료 예정은 저장된 형태, 추가 섹션 포함", () => {
-    const base = createEnrollmentEdits(studentWith([piano, violin]));
+    const base = createEdits(studentWith([piano, violin]));
     const edited = reduce(
       changeLessonType(base, "si-piano", "private"),
       { type: "endInstrument", studentInstrumentId: "si-violin" },
@@ -317,15 +338,15 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("종료한(비활성) 수강은 충돌 대상이 아니다", () => {
-    const edits = createEnrollmentEdits(studentWith([piano, { ...pianoPrivate, active: false }]));
+    const edits = createEdits(studentWith([piano, { ...pianoPrivate, active: false }]));
 
     expect(getEffectiveEnrollmentKeys(edits)).toHaveLength(1);
     expect(getAvailableLessonTypes(edits, pianoOption)).toEqual(["private"]);
   });
 
   it("비피아노 악기는 개인레슨만 고르고, 저장된 현재 값이 학원레슨이면 그 값도 유지한다", () => {
-    const privateViolin = createEnrollmentEdits(studentWith([violin]));
-    const legacyViolin = createEnrollmentEdits(studentWith([{ ...violin, lessonType: "academy" }]));
+    const privateViolin = createEdits(studentWith([violin]));
+    const legacyViolin = createEdits(studentWith([{ ...violin, lessonType: "academy" }]));
 
     expect(getLessonTypeChoices(privateViolin, "si-violin")).toEqual([{ lessonType: "private" }]);
     expect(getLessonTypeChoices(legacyViolin, "si-violin")).toEqual([
@@ -335,7 +356,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("피아노를 학원레슨과 개인레슨으로 함께 수강 중이면 서로의 형태를 막고 이유를 알려 준다", () => {
-    const edits = createEnrollmentEdits(studentWith([piano, pianoPrivate]));
+    const edits = createEdits(studentWith([piano, pianoPrivate]));
 
     expect(getLessonTypeChoices(edits, "si-piano")).toEqual([
       { lessonType: "academy" },
@@ -354,7 +375,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("다른 악기의 형태는 막지 않는다", () => {
-    const edits = createEnrollmentEdits(studentWith([piano, violin]));
+    const edits = createEdits(studentWith([piano, violin]));
 
     expect(getLessonTypeChoices(edits, "si-piano")).toEqual([
       { lessonType: "academy" },
@@ -363,7 +384,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("기존 수강이 수업 형태를 바꾸면 같은 조합이 추가 선택지에서 빠지고 바뀐 형태는 다시 열린다", () => {
-    const base = createEnrollmentEdits(studentWith([piano]));
+    const base = createEdits(studentWith([piano]));
     const changed = changeLessonType(base, "si-piano", "private");
 
     expect(getAvailableLessonTypes(base, pianoOption)).toEqual(["private"]);
@@ -371,7 +392,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("추가 섹션이 쓰는 조합은 기존 섹션이 고를 수 없다", () => {
-    const withAdded = reduce(createEnrollmentEdits(studentWith([piano])), {
+    const withAdded = reduce(createEdits(studentWith([piano])), {
       type: "addInstrument",
       instrument: pianoOption,
       teachers,
@@ -389,7 +410,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("종료 예정 수강의 조합은 저장 전까지 계속 막힌다", () => {
-    const edits = reduce(createEnrollmentEdits(studentWith([piano, pianoPrivate])), {
+    const edits = reduce(createEdits(studentWith([piano, pianoPrivate])), {
       type: "endInstrument",
       studentInstrumentId: "si-piano-private",
     });
@@ -405,7 +426,7 @@ describe("수업 형태 충돌 사전 차단", () => {
   });
 
   it("충돌이 없는 수정은 저장 변경이 달라지지 않는다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const edited = reduce(initial, {
       type: "updateInstrument",
       studentInstrumentId: "si-violin",
@@ -439,7 +460,7 @@ describe("buildEnrollmentChanges", () => {
   }
 
   it("요일·시간·선생님을 바꾸면 고른 변경 적용일을 함께 보낸다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const edited = reduce(initial, {
       type: "updateInstrument",
       studentInstrumentId: "si-piano",
@@ -456,7 +477,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("요일·시간·선생님이 그대로면 진도만 바꿔도 변경 적용일을 보내지 않는다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano]));
+    const initial = createEdits(studentWith([piano]));
     const draft = initial.drafts["si-piano"];
     const edited = reduce(initial, {
       type: "updateInstrument",
@@ -470,13 +491,13 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("바꾼 것이 없으면 변경도 없다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
 
     expect(build(initial, initial)).toEqual([]);
   });
 
   it("바꾼 악기만 update로 보내고 요일은 요일 이름과 순서로 정리한다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const edited = reduce(initial, {
       type: "updateInstrument",
       studentInstrumentId: "si-violin",
@@ -511,7 +532,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("고쳤다가 원래대로 되돌린 악기는 보내지 않는다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const original = initial.drafts["si-piano"];
     const toggled = reduce(
       initial,
@@ -523,7 +544,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("새 악기는 시작일과 함께 add로 보내고 담당 선생님은 악기 파트의 유일한 선생님으로 정한다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano]));
+    const initial = createEdits(studentWith([piano]));
     const withCello = reduce(initial, {
       type: "addInstrument",
       instrument: cello,
@@ -567,7 +588,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("종료 예정 악기는 end만 보내고 고친 내용은 보내지 않으며 순서는 update, add, end다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const edited = reduce(
       initial,
       {
@@ -592,7 +613,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("등록일을 바꿔 기준 달이 달라지면 지인 소개 할인이 있는 악기만 달라진 값으로 보낸다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const referral = reduce(initial, {
       type: "updateInstrument",
       studentInstrumentId: "si-violin",
@@ -621,7 +642,7 @@ describe("buildEnrollmentChanges", () => {
 
 describe("getBlockedSectionLabels", () => {
   it("저장을 막는 섹션의 이름을 알리고 종료 예정 섹션은 검사하지 않는다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano, violin]));
+    const initial = createEdits(studentWith([piano, violin]));
     const edited = reduce(
       initial,
       {
@@ -643,7 +664,7 @@ describe("getBlockedSectionLabels", () => {
   });
 
   it("추가한 악기는 요일과 레슨비, 시작일이 있어야 저장할 수 있다", () => {
-    const withCello = reduce(createEnrollmentEdits(studentWith([piano])), {
+    const withCello = reduce(createEdits(studentWith([piano])), {
       type: "addInstrument",
       instrument: cello,
       teachers,

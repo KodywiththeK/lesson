@@ -9,7 +9,6 @@ import type { TeacherListRow } from "@/domain/teacher-list";
 import { getDefaultTeacherId, getTeacherCandidates } from "./student-form-options";
 import { StudentLessonFeeFields } from "./student-lesson-fee-fields";
 import {
-  getInstrumentLessonTypes,
   STUDENT_LESSON_TYPE_LABELS,
   type StudentLessonType,
   type StudentRegistrationInstrumentDraft,
@@ -19,13 +18,13 @@ import { WeeklyScheduleFields } from "./student-weekly-schedule-fields";
 /**
  * 악기 하나의 담당 선생님·레슨 형태·요일별 시간·진도·레슨비·할인 입력 카드. 원생 등록과 수정 화면의 악기 추가가 함께 쓴다.
  * `label`은 한 화면에 카드가 여러 개일 때 제목과 접근 가능한 이름을 구분한다(기본은 악기 이름).
- * `lessonTypes`로 고를 수 있는 레슨 형태를 좁힐 수 있고, 하나뿐이면 고르지 못한다.
+ * `lessonTypes`는 고를 수 있는 레슨 형태(악기 표에서 읽은 것)이고, 하나뿐이면 고르지 못한다.
  * `children`은 레슨 형태 아래에 놓는 추가 입력(예: 수강 시작일)이다.
  */
 export function StudentRegistrationInstrumentCard({
   draft,
   label = draft.instrumentName,
-  lessonTypes = getInstrumentLessonTypes(draft.instrumentName),
+  lessonTypes,
   teachers,
   referenceMonth,
   headerAction,
@@ -34,7 +33,7 @@ export function StudentRegistrationInstrumentCard({
 }: {
   draft: StudentRegistrationInstrumentDraft;
   label?: string;
-  lessonTypes?: StudentLessonType[];
+  lessonTypes: StudentLessonType[];
   teachers: TeacherListRow[];
   referenceMonth: string;
   headerAction?: ReactNode;

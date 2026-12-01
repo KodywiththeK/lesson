@@ -32,6 +32,7 @@ export default function ConsultationsPage() {
                   )
                 : undefined
             }
+            loadInstruments={useTestDemo ? demo.academyInstruments.load : undefined}
             registerConsultation={useTestDemo ? demo.registerConsultation : undefined}
             updateConsultation={useTestDemo ? demo.updateConsultation : undefined}
             deleteConsultation={useTestDemo ? demo.deleteConsultation : undefined}

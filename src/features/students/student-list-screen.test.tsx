@@ -254,6 +254,33 @@ describe("StudentListScreen", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("permission denied");
   });
 
+  it("원생 등록의 악기 선택지와 악기 필터는 악기 표(설정 > 악기·수업)를 읽는다", async () => {
+    const user = userEvent.setup();
+
+    renderStudentListScreen(
+      (options) => ({
+        queryKey: ["students", options.academyId, "instruments"],
+        queryFn: async () => buildStudentList(studentRows, options),
+      }),
+      {
+        loadInstruments: async () => [
+          { id: "piano", name: "피아노", offersAcademy: true, offersPrivate: true, archived: false },
+          { id: "oboe", name: "오보에", offersAcademy: false, offersPrivate: true, archived: false },
+        ],
+      },
+    );
+
+    await screen.findByRole("cell", { name: "김민지" });
+    await waitFor(() =>
+      expect(within(screen.getByLabelText("악기 필터")).getByRole("option", { name: "오보에" })).toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("button", { name: "원생 등록" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "원생 등록" });
+    expect(within(dialog).getByRole("checkbox", { name: "오보에 선택" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox", { name: "첼로 선택" })).not.toBeInTheDocument();
+  });
+
   it("신규 원생 등록 모달에서 복수 악기와 요일별 시간을 등록 payload로 만든다", async () => {
     const user = userEvent.setup();
     const registerStudent = vi.fn();
@@ -543,7 +570,9 @@ describe("StudentListScreen", () => {
     await user.type(within(dialog).getByLabelText("원생명"), "김민주");
     await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
 
-    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
+    // 악기 표 읽기(get_academy_instruments)는 저장 호출이 아니다.
+    const saveCalls = () => rpc.mock.calls.filter(([name]) => name !== "get_academy_instruments");
+    await waitFor(() => expect(saveCalls()).toHaveLength(1));
     expect(rpc).toHaveBeenCalledWith(
       "update_student_with_contacts",
       expect.objectContaining({

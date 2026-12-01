@@ -678,7 +678,7 @@ describe("TeacherListScreen", () => {
   });
 
   describe("담당 파트 선택", () => {
-    it("자유 입력 대신 피아노·바이올린·첼로·플루트·원장 중에서 고르고 기본값은 피아노다", async () => {
+    it("자유 입력 대신 악기 표에서 보관하지 않은 악기 중에서 표 순서대로 고른다", async () => {
       const user = userEvent.setup();
       const registerTeacher = vi.fn();
 
@@ -687,7 +687,15 @@ describe("TeacherListScreen", () => {
           queryKey: ["teachers", options.academyId],
           queryFn: async () => buildTeacherList(teacherRows, options),
         }),
-        { registerTeacher },
+        {
+          registerTeacher,
+          loadInstruments: async () => [
+            { id: "violin", name: "바이올린", offersAcademy: false, offersPrivate: true, archived: false },
+            { id: "piano", name: "피아노", offersAcademy: true, offersPrivate: true, archived: false },
+            { id: "cello", name: "첼로", offersAcademy: false, offersPrivate: true, archived: true },
+            { id: "oboe", name: "오보에", offersAcademy: false, offersPrivate: true, archived: false },
+          ],
+        },
       );
 
       await user.click(screen.getByRole("button", { name: "선생님 등록" }));
@@ -695,12 +703,13 @@ describe("TeacherListScreen", () => {
       const part = within(dialog).getByLabelText("담당 파트");
 
       expect(part.tagName).toBe("SELECT");
-      expect(part).toHaveValue("피아노");
-      expect(within(part).getAllByRole("option").map((option) => option.textContent)).toEqual([
-        "피아노", "바이올린", "첼로", "플루트", "원장",
-      ]);
+      await waitFor(() =>
+        expect(within(part).getAllByRole("option").map((option) => option.textContent)).toEqual([
+          "바이올린", "피아노", "오보에",
+        ]),
+      );
 
-      await user.selectOptions(part, "원장");
+      await user.selectOptions(part, "오보에");
       await user.type(within(dialog).getByLabelText("선생님명"), "홍선생");
       await user.type(within(dialog).getByLabelText("연락처"), "010-9999-0000");
       await user.type(within(dialog).getByLabelText("계약 시작일"), "2026-09-01");
@@ -708,16 +717,33 @@ describe("TeacherListScreen", () => {
       await user.type(within(dialog).getByLabelText("월급"), "2500000");
       await user.click(within(dialog).getByRole("button", { name: "저장" }));
 
-      expect(registerTeacher).toHaveBeenCalledWith(expect.objectContaining({ part: "원장" }));
+      expect(registerTeacher).toHaveBeenCalledWith(expect.objectContaining({ part: "오보에" }));
     });
 
-    it("수정할 때 기존 데이터의 목록 밖 파트는 선택지로 남아 선택된 채 유지된다", async () => {
+    it("악기 표를 읽을 수 없으면 지금 기본 악기 4개에서 고르고 기본값은 피아노다", async () => {
       const user = userEvent.setup();
-      const oboe = { ...teacherRows[0], part: "오보에" };
 
       renderTeacherListScreen((options) => ({
         queryKey: ["teachers", options.academyId],
-        queryFn: async () => buildTeacherList([oboe], options),
+        queryFn: async () => buildTeacherList(teacherRows, options),
+      }));
+
+      await user.click(screen.getByRole("button", { name: "선생님 등록" }));
+      const part = within(await screen.findByRole("dialog", { name: "선생님 등록" })).getByLabelText("담당 파트");
+
+      expect(part).toHaveValue("피아노");
+      expect(within(part).getAllByRole("option").map((option) => option.textContent)).toEqual([
+        "피아노", "바이올린", "첼로", "플루트",
+      ]);
+    });
+
+    it("수정할 때 표에 없는 옛 파트(원장 등)는 선택지로 남아 선택된 채 유지된다", async () => {
+      const user = userEvent.setup();
+      const director = { ...teacherRows[0], part: "원장" };
+
+      renderTeacherListScreen((options) => ({
+        queryKey: ["teachers", options.academyId],
+        queryFn: async () => buildTeacherList([director], options),
       }));
 
       await user.click(await screen.findByRole("button", { name: "박선생 자세히보기" }));
@@ -725,9 +751,9 @@ describe("TeacherListScreen", () => {
       await user.click(within(dialog).getByRole("button", { name: "수정하기" }));
 
       const part = within(dialog).getByLabelText("담당 파트");
-      expect(part).toHaveValue("오보에");
+      expect(part).toHaveValue("원장");
       expect(within(part).getAllByRole("option").map((option) => option.textContent)).toEqual([
-        "피아노", "바이올린", "첼로", "플루트", "원장", "오보에",
+        "피아노", "바이올린", "첼로", "플루트", "원장",
       ]);
     });
   });

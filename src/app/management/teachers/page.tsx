@@ -27,6 +27,7 @@ export default function TeachersPage() {
             queryOptionsFactory={
               useTestDemo ? demo.createTeacherListQueryOptions : undefined
             }
+            loadInstruments={useTestDemo ? demo.academyInstruments.load : undefined}
             registerTeacher={useTestDemo ? demo.registerTeacher : undefined}
             updateTeacher={useTestDemo ? demo.updateTeacher : undefined}
             updateTeacherStatus={

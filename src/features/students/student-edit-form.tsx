@@ -2,6 +2,7 @@ import { useId, useReducer, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import type { AcademyInstrument } from "@/domain/academy-instruments";
 import type { UpdateStudentEnrollmentsInput } from "@/domain/student-enrollment-edit";
 import type { StudentListRow } from "@/domain/student-list";
 import type { TeacherListRow } from "@/domain/teacher-list";
@@ -34,12 +35,15 @@ import { StudentInstrumentEditPanel } from "./student-instrument-edit-panel";
 export function StudentEditForm({
   student,
   teachers,
+  instruments,
   isSaving,
   onCancel,
   onSubmit,
 }: {
   student: StudentListRow;
   teachers: TeacherListRow[];
+  /** 악기 표(보관 포함). 추가할 수 있는 악기와 수업 형태를 여기서 읽는다. */
+  instruments: readonly AcademyInstrument[];
   isSaving: boolean;
   onCancel: () => void;
   onSubmit: (input: UpdateStudentEnrollmentsInput) => Promise<void>;
@@ -47,7 +51,7 @@ export function StudentEditForm({
   const blockedNoticeId = useId();
   // 변경 여부는 폼을 연 때의 입력값과 비교한다. 저장에 실패해 다시 저장해도 같은 기준이다.
   const [initialValues] = useState(() => createBasicFormValues(student));
-  const [initialEdits] = useState(() => createEnrollmentEdits(student));
+  const [initialEdits] = useState(() => createEnrollmentEdits(student, instruments));
   const [values, setValues] = useState(initialValues);
   const [edits, dispatch] = useReducer(enrollmentEditsReducer, initialEdits);
   const [saveError, setSaveError] = useState<string | null>(null);

@@ -18,6 +18,11 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@/components/ui/native-select";
+import {
+  getInstrumentLessonTypes,
+  getSelectableInstruments,
+  type AcademyInstrument,
+} from "@/domain/academy-instruments";
 import { getFinanceToday } from "@/domain/finance-date";
 import {
   calculateBirthYearFromAge,
@@ -32,12 +37,13 @@ import {
 import type { TeacherListRow } from "@/domain/teacher-list";
 import type { DemoStudentRegistrationInput } from "@/lib/demo/academy-demo-state";
 
-import { contactRelationshipOptions, instrumentOptions } from "./student-form-options";
+import { contactRelationshipOptions } from "./student-form-options";
 import { StudentDemographicFields } from "./student-demographic-fields";
 import {
   buildRegistrationInstrument,
   createRegistrationInstrumentDraft,
   isRegistrationInstrumentReady,
+  type InstrumentOption,
   type StudentRegistrationInstrumentDraft,
 } from "./student-registration-instrument";
 import { StudentRegistrationInstrumentCard } from "./student-registration-instrument-card";
@@ -70,6 +76,8 @@ type StudentRegistrationDialogProps = {
   /** 있으면 다이얼로그를 여는 버튼으로 쓴다. 없으면 `open`으로만 제어한다. */
   trigger?: ReactNode;
   teachers: TeacherListRow[];
+  /** 악기 표(보관 포함). 고를 수 있는 악기와 악기별 수업 형태를 여기서 읽는다. */
+  instruments: readonly AcademyInstrument[];
   initialValues?: StudentRegistrationInitialValues;
   /** 같은 이름의 재원 원생이 있으면 구분 안내를 보이기 위한 기존 원생 이름. 없으면 안내하지 않는다. */
   existingStudentNames?: string[];
@@ -81,6 +89,7 @@ export function StudentRegistrationDialog({
   onOpenChange,
   trigger,
   teachers,
+  instruments,
   initialValues,
   existingStudentNames,
   onSubmit,
@@ -97,6 +106,7 @@ export function StudentRegistrationDialog({
         </DialogHeader>
         <StudentRegistrationForm
           teachers={teachers}
+          instruments={instruments}
           initialValues={initialValues}
           existingStudentNames={existingStudentNames}
           onSubmit={onSubmit}
@@ -108,11 +118,13 @@ export function StudentRegistrationDialog({
 
 function StudentRegistrationForm({
   teachers,
+  instruments,
   initialValues,
   existingStudentNames = [],
   onSubmit,
 }: {
   teachers: TeacherListRow[];
+  instruments: readonly AcademyInstrument[];
   initialValues?: StudentRegistrationInitialValues;
   existingStudentNames?: string[];
   onSubmit: (input: StudentRegistrationSubmission) => void | Promise<void>;
@@ -138,8 +150,12 @@ function StudentRegistrationForm({
   const [contactPhone, setContactPhone] = useState(initialValues?.phone ?? "");
   const [secondaryRelationship, setSecondaryRelationship] = useState("");
   const [secondaryPhone, setSecondaryPhone] = useState("");
+  const selectableInstruments = getSelectableInstruments(instruments);
+  const lessonTypesOf = (instrument: InstrumentOption) => getInstrumentLessonTypes(instruments, instrument);
+  const createDraft = (instrument: InstrumentOption) =>
+    createRegistrationInstrumentDraft(instrument, teachers, lessonTypesOf(instrument)[0]);
   const [initialInstruments] = useState(() =>
-    pickInitialInstruments(initialValues?.instrumentNames),
+    pickInitialInstruments(selectableInstruments, initialValues?.instrumentNames),
   );
   const [selectedInstrumentIds, setSelectedInstrumentIds] = useState(() =>
     initialInstruments.map((instrument) => instrument.id),
@@ -147,12 +163,7 @@ function StudentRegistrationForm({
   const [instrumentDrafts, setInstrumentDrafts] = useState<
     Record<string, StudentRegistrationInstrumentDraft>
   >(() =>
-    Object.fromEntries(
-      initialInstruments.map((instrument) => [
-        instrument.id,
-        createRegistrationInstrumentDraft(instrument, teachers),
-      ]),
-    ),
+    Object.fromEntries(initialInstruments.map((instrument) => [instrument.id, createDraft(instrument)])),
   );
 
   const referenceMonth = /^\d{4}-\d{2}/.test(registeredAt) ? registeredAt.slice(0, 7) : "";
@@ -291,7 +302,7 @@ function StudentRegistrationForm({
           악기 선택 <span className="text-muted-foreground">(복수 선택 가능)</span>
         </legend>
         <div className="grid gap-2 rounded-md border border-border bg-background p-3 sm:grid-cols-4">
-          {instrumentOptions.map((instrument) => (
+          {selectableInstruments.map((instrument) => (
             <Label key={instrument.id} className="flex items-center gap-2">
               <Checkbox
                 aria-label={`${instrument.name} 선택`}
@@ -304,13 +315,7 @@ function StudentRegistrationForm({
                   );
                   setInstrumentDrafts((current) => {
                     if (checked && !current[instrument.id]) {
-                      return {
-                        ...current,
-                        [instrument.id]: createRegistrationInstrumentDraft(
-                          instrument,
-                          teachers,
-                        ),
-                      };
+                      return { ...current, [instrument.id]: createDraft(instrument) };
                     }
 
                     return current;
@@ -328,6 +333,7 @@ function StudentRegistrationForm({
           <StudentRegistrationInstrumentCard
             key={draft.instrumentId}
             draft={draft}
+            lessonTypes={lessonTypesOf({ id: draft.instrumentId, name: draft.instrumentName })}
             teachers={teachers}
             referenceMonth={referenceMonth}
             onChange={(nextDraft) =>
@@ -349,11 +355,9 @@ function StudentRegistrationForm({
   );
 }
 
-/** 목록에 있는 악기만 고르고, 하나도 없으면 피아노로 시작한다. */
-function pickInitialInstruments(instrumentNames: string[] | undefined) {
-  const matched = instrumentOptions.filter((instrument) =>
-    instrumentNames?.includes(instrument.name),
-  );
+/** 목록에 있는 악기만 고르고, 하나도 없으면 첫 악기(기본 악기면 피아노)로 시작한다. */
+function pickInitialInstruments(selectable: AcademyInstrument[], instrumentNames: string[] | undefined) {
+  const matched = selectable.filter((instrument) => instrumentNames?.includes(instrument.name));
 
-  return matched.length > 0 ? matched : [instrumentOptions[0]];
+  return matched.length > 0 ? matched : selectable.slice(0, 1);
 }

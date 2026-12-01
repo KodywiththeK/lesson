@@ -1,3 +1,8 @@
+import {
+  getInstrumentLessonTypes,
+  getSelectableInstruments,
+  type AcademyInstrument,
+} from "@/domain/academy-instruments";
 import { isReferralMonthMissing } from "@/domain/lesson-fee-draft";
 import {
   canEndStudentInstrument,
@@ -6,7 +11,6 @@ import {
 import type { StudentListInstrument, StudentListRow } from "@/domain/student-list";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
-import { instrumentOptions } from "./student-form-options";
 import {
   buildInstrumentUpdate,
   createInstrumentEditDraft,
@@ -20,7 +24,6 @@ import {
 import {
   buildRegistrationInstrument,
   createRegistrationInstrumentDraft,
-  getInstrumentLessonTypes,
   isRegistrationInstrumentReady,
   STUDENT_LESSON_TYPE_LABELS,
   type InstrumentOption,
@@ -40,6 +43,8 @@ export type AddedInstrument = {
  * 악기를 추가하거나 종료해도 다른 악기의 입력이 섞이지 않는다.
  */
 export type EnrollmentEdits = {
+  /** 학원 악기 표(보관 포함). 추가할 수 있는 악기와 악기별 수업 형태를 여기서 읽는다. */
+  catalog: readonly AcademyInstrument[];
   /** 폼을 연 때 보여 준 악기. 종료 예정이어도 목록에는 남는다. */
   instruments: StudentListInstrument[];
   drafts: Record<string, InstrumentEditDraft>;
@@ -66,10 +71,14 @@ export type EnrollmentEditAction =
     }
   | { type: "removeAdded"; key: string };
 
-export function createEnrollmentEdits(student: StudentListRow): EnrollmentEdits {
+export function createEnrollmentEdits(
+  student: StudentListRow,
+  catalog: readonly AcademyInstrument[],
+): EnrollmentEdits {
   const instruments = getEditableInstruments(student);
 
   return {
+    catalog,
     instruments,
     drafts: Object.fromEntries(
       instruments.map((instrument) => [
@@ -187,7 +196,7 @@ export function getAvailableLessonTypes(
   instrument: InstrumentOption,
   exceptKey?: string,
 ): StudentLessonType[] {
-  return getInstrumentLessonTypes(instrument.name).filter(
+  return getInstrumentLessonTypes(edits.catalog, instrument).filter(
     (lessonType) => !isLessonTypeTaken(edits, instrument.id, lessonType, exceptKey),
   );
 }
@@ -209,7 +218,10 @@ export function getLessonTypeChoices(
   }
 
   const currentLessonType = edits.drafts[studentInstrumentId].lessonType;
-  const candidates = [...getInstrumentLessonTypes(instrument.instrumentName), currentLessonType];
+  const candidates = [
+    ...getInstrumentLessonTypes(edits.catalog, { id: instrument.instrumentId, name: instrument.instrumentName }),
+    currentLessonType,
+  ];
 
   return LESSON_TYPE_ORDER.filter((lessonType) => candidates.includes(lessonType)).map(
     (lessonType) =>
@@ -222,9 +234,9 @@ export function getLessonTypeChoices(
   );
 }
 
-/** 추가할 수 있는(고를 수업 형태가 하나라도 남은) 악기. */
+/** 추가할 수 있는(보관하지 않았고 고를 수업 형태가 하나라도 남은) 악기. */
 export function getAddableInstruments(edits: EnrollmentEdits) {
-  return instrumentOptions.filter(
+  return getSelectableInstruments(edits.catalog).filter(
     (instrument) => getAvailableLessonTypes(edits, instrument).length > 0,
   );
 }
