@@ -56,7 +56,7 @@ describe("학원레슨 일정 이동 창", () => {
     const draft = buildDraft({ targetDate: "2026-12-02" });
     const { onConfirm } = renderDialog(draft);
 
-    expect(screen.getByText("12월 수업으로 잡혀요. 출석과 선생님 급여도 12월에 들어가요.")).toBeInTheDocument();
+    expect(screen.getByText("2026년 12월 수업으로 잡혀요. 출석과 선생님 급여도 2026년 12월에 들어가요.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "이동 저장" }));
     expect(onConfirm).toHaveBeenCalledWith(draft);
@@ -70,7 +70,7 @@ describe("학원레슨 일정 이동 창", () => {
 
   it.each([
     ["오늘보다 앞선 날짜", "2026-11-19", "오늘보다 앞선 날짜예요."],
-    ["원래 달에서 두 달 넘게 떨어진 날짜", "2027-03-02", "원래 날짜(11월)에서 두 달 넘게 떨어진 날짜예요."],
+    ["원래 달에서 두 달 넘게 떨어진 날짜", "2027-03-02", "원래 날짜(2026년 11월)에서 2달 넘게 떨어진 날짜예요."],
   ])("%s는 한 번 더 확인해야 저장된다", async (_label, targetDate, warning) => {
     const user = userEvent.setup();
     const { onConfirm } = renderDialog(buildDraft({ targetDate }));

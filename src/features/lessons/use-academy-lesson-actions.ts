@@ -38,6 +38,7 @@ import { lessonMonthlyNoteQueryKey } from "@/features/lessons/use-lesson-monthly
 import {
   toMakeupAttendanceRow,
   toMovedAcademyAttendanceRow,
+  invalidateMovedLessonMonths,
 } from "@/features/lessons/workspace-helpers";
 import type {
   AbsenceResolutionDraft,
@@ -78,12 +79,10 @@ export function useAcademyLessonActions({
 
     return client;
   };
-  const refreshWorkspace = (months: string[] = [selectedMonth]) => {
-    for (const month of new Set(months)) {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.lessonWorkspace.month(academyId, month),
-      });
-    }
+  const refreshWorkspace = () => {
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.lessonWorkspace.month(academyId, selectedMonth),
+    });
   };
   const failureToast = (title: string) => (error: unknown) => {
     toast.error(title, { description: toUserMessage(error) });
@@ -126,10 +125,8 @@ export function useAcademyLessonActions({
         reason: draft.reason,
       }),
     // 다른 달로 옮기면 두 달의 시간표와 그 달 급여가 함께 바뀐다.
-    onSuccess: (_moved, draft) => {
-      refreshWorkspace([draft.row.date.slice(0, 7), draft.targetDate.slice(0, 7)]);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(academyId) });
-    },
+    onSuccess: (_moved, draft) =>
+      invalidateMovedLessonMonths(queryClient, academyId, [draft.row.date.slice(0, 7), draft.targetDate.slice(0, 7)]),
     onError: failureToast("학원 일정 이동에 실패했습니다."),
   });
   const deleteMutation = useMutation({
@@ -139,7 +136,7 @@ export function useAcademyLessonActions({
         lessonEventId: draft.row.lessonEventId,
         reason: draft.reason,
       }),
-    onSuccess: () => refreshWorkspace(),
+    onSuccess: refreshWorkspace,
     onError: failureToast("학원 일정 삭제에 실패했습니다."),
   });
   const resolveMutation = useMutation({

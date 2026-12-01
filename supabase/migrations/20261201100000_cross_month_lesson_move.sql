@@ -245,7 +245,10 @@ create or replace function public.update_private_lesson_event(
   p_starts_at timestamptz, p_ends_at timestamptz, p_reason text default null
 ) returns jsonb language plpgsql security definer
 set search_path = public, private, pg_temp as $$
-declare v_lesson public.lesson_events%rowtype;
+declare
+  v_lesson public.lesson_events%rowtype;
+  v_old_month text;
+  v_new_month text := to_char(p_starts_at at time zone 'Asia/Seoul', 'YYYY-MM');
 begin
   if (select auth.uid()) is null or not private.has_academy_role(p_academy_id,
     array['owner'::public.academy_member_role, 'desk'::public.academy_member_role]) then
@@ -267,13 +270,10 @@ begin
     raise exception '출결을 먼저 취소한 뒤 일정을 수정해 주세요.';
   end if;
   -- 달이나 선생님이 바뀌면 그 수업이 잡히는 급여가 바뀐다. 이미 지급한 급여의 달은 막는다(2026-12-01 결정).
-  if v_lesson.teacher_id is distinct from p_teacher_id
-    or to_char(v_lesson.starts_at at time zone 'Asia/Seoul', 'YYYY-MM')
-      <> to_char(p_starts_at at time zone 'Asia/Seoul', 'YYYY-MM') then
-    perform private.assert_salary_month_open(p_academy_id, v_lesson.teacher_id,
-      to_char(v_lesson.starts_at at time zone 'Asia/Seoul', 'YYYY-MM'));
-    perform private.assert_salary_month_open(p_academy_id, p_teacher_id,
-      to_char(p_starts_at at time zone 'Asia/Seoul', 'YYYY-MM'));
+  v_old_month := to_char(v_lesson.starts_at at time zone 'Asia/Seoul', 'YYYY-MM');
+  if v_lesson.teacher_id is distinct from p_teacher_id or v_old_month <> v_new_month then
+    perform private.assert_salary_month_open(p_academy_id, v_lesson.teacher_id, v_old_month);
+    perform private.assert_salary_month_open(p_academy_id, p_teacher_id, v_new_month);
   end if;
   perform set_config('app.private_lesson_mutation', '1', true);
   update public.lesson_events set teacher_id = p_teacher_id,

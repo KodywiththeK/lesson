@@ -36,7 +36,6 @@ import {
 import { buildWeekdayAttendanceSummary } from "@/domain/academy-weekday-summary";
 import { compareKoreanNames } from "@/domain/common-list";
 import { getDefaultInstrumentColor } from "@/domain/instrument-color";
-import type { KoreanHoliday } from "@/domain/korean-holiday";
 import {
   buildMonthlyAcademyAbsences,
   buildMonthlyPrivateAbsences,
@@ -76,6 +75,7 @@ import {
   fetchPreparedAttendeeCounts,
   type CreateAcademyLessonEventInput,
   type LessonWorkspaceSupabaseClient,
+  fetchKoreanHolidays,
 } from "@/lib/api/lesson-workspace";
 import {
   createLessonCalendarMemo,
@@ -143,6 +143,7 @@ import {
   toSeoulDate,
   toSeoulHourMinute,
   createMoveLessonDraft,
+  invalidateMovedLessonMonths,
 } from "@/features/lessons/workspace-helpers";
 import {
   getLessonMemosForDate,
@@ -223,13 +224,6 @@ export function LessonManagementWorkspaceWithProviders(
       <LessonManagementWorkspace {...props} />
     </QueryClientProvider>
   );
-}
-
-async function fetchKoreanHolidays(month: string): Promise<KoreanHoliday[]> {
-  const response = await fetch(`/api/holidays?month=${month}`, { method: "POST" });
-  if (!response.ok) throw new Error("공휴일 자료를 불러오지 못했습니다. 다시 시도해 주세요.");
-  const data = await response.json() as { holidays: KoreanHoliday[] };
-  return data.holidays;
 }
 
 export function LessonManagementWorkspace({
@@ -583,10 +577,8 @@ export function LessonManagementWorkspace({
           startAt: input.startAt, endAt: input.endAt,
         } : lesson));
       setPrivateEditDraft(null);
-      // 다른 달로 옮겼으면 옮긴 달의 시간표도 새로 읽는다.
-      for (const month of new Set([selectedMonth, toSeoulDate(input.startAt).slice(0, 7)])) {
-        void queryClient.invalidateQueries({ queryKey: queryKeys.lessonWorkspace.month(academyId, month) });
-      }
+      // 다른 달로 옮겼으면 옮긴 달의 시간표와 급여도 새로 읽는다.
+      invalidateMovedLessonMonths(queryClient, academyId, [selectedMonth, toSeoulDate(input.startAt).slice(0, 7)]);
       toast.success("개인레슨 일정을 수정했습니다.");
     },
     onError: (error) => toast.error("개인레슨 일정 수정에 실패했습니다.", { description: toUserMessage(error) }),

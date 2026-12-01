@@ -619,8 +619,8 @@ describe("결석 사유서와 월별 메모지 자동 기록", () => {
   });
 });
 
-describe("학원 레슨표 일정 이동과 삭제", () => {
-  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
+/** 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다. */
+function pinTodayInsideTestMonth() {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
@@ -629,8 +629,12 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+}
 
-  it("이동 다이얼로그는 사유를 비워도 같은 달 안에서 옮길 수 있다", async () => {
+describe("학원 레슨표 일정 이동과 삭제", () => {
+  pinTodayInsideTestMonth();
+
+  it("이동 다이얼로그는 사유를 비워도 옮길 수 있다", async () => {
     const user = userEvent.setup();
     renderAcademy();
 
@@ -655,7 +659,7 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
     await user.clear(dateField);
     await user.type(dateField, "2026-09-02");
 
-    expect(within(moveDialog).getByText("9월 수업으로 잡혀요. 출석과 선생님 급여도 9월에 들어가요.")).toBeInTheDocument();
+    expect(within(moveDialog).getByText("2026년 9월 수업으로 잡혀요. 출석과 선생님 급여도 2026년 9월에 들어가요.")).toBeInTheDocument();
     expect(within(moveDialog).getByRole("button", { name: "이동 저장" })).toBeEnabled();
   });
 
@@ -720,15 +724,7 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
 });
 
 describe("일정 이동·삭제는 원생 기본 정보를 바꾸지 않는다", () => {
-  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
+  pinTodayInsideTestMonth();
 
   async function expectStudentStillRegistrable(user: User) {
     await user.click(screen.getByRole("button", { name: "일정 추가" }));
@@ -770,15 +766,7 @@ describe("일정 이동·삭제는 원생 기본 정보를 바꾸지 않는다",
 });
 
 describe("학원 레슨표 달력 드래그 이동", () => {
-  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
+  pinTodayInsideTestMonth();
 
   it("일정을 같은 달의 다른 날짜로 끌어 놓으면 그 날짜로 옮겨진다", async () => {
     const user = userEvent.setup();

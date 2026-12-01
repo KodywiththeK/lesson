@@ -1,4 +1,6 @@
+import { getClosuresOnDate, type AcademyClosure } from "./academy-closure";
 import { compareKoreanNames } from "./common-list";
+import type { KoreanHoliday } from "./korean-holiday";
 import type { AcademyLessonEvent } from "./academy-lesson-schedule";
 
 export type AcademyLessonAttendanceStatus = "pending" | "present" | "absent";
@@ -189,36 +191,50 @@ export function checkAcademyLessonEditable(
 }
 
 /** 원래 달에서 이만큼(개월) 넘게 떨어진 날짜로 옮기면 한 번 더 확인받는다. */
-const FAR_MOVE_MONTHS = 2;
+export const FAR_MOVE_MONTHS = 2;
+
+/** 옮기기 전에 한 번 더 확인받을 내용. 문구는 화면이 만든다. */
+export type AcademyLessonMoveWarning =
+  | { kind: "closure"; titles: string[] }
+  | { kind: "holiday"; names: string[] }
+  | { kind: "past" }
+  | { kind: "far"; fromMonth: string };
 
 export type AcademyLessonMoveTarget = {
   /** 다른 달로 옮기면 그 달의 출석·급여로 잡힌다. */
   crossMonth: boolean;
   targetMonth: string;
-  /** past: 오늘보다 앞선 날짜, far: 원래 달에서 두 달 넘게 떨어진 날짜 */
-  confirm: "past" | "far" | null;
+  warnings: AcademyLessonMoveWarning[];
 };
 
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
 
 /**
  * 학원 레슨 일정은 어느 날짜로든 옮길 수 있다(2026-12-01 결정).
- * 다른 달이면 그 달 수업으로 잡히고, 지난 날짜·먼 날짜는 화면에서 한 번 더 확인받는다.
+ * 다른 달이면 그 달 수업으로 잡히고, 휴원일·공휴일·지난 날짜·먼 날짜는 한 번 더 확인받는다.
  */
 export function describeAcademyLessonMoveTarget(
   row: Pick<DailyAcademyAttendanceRow, "date">,
   targetDate: string,
-  today: string,
+  context: { today: string; closures?: AcademyClosure[]; holidays?: KoreanHoliday[] },
 ): AcademyLessonMoveTarget {
+  const sourceMonth = row.date.slice(0, 7);
   const targetMonth = targetDate.slice(0, 7);
-  const confirm =
-    targetDate < today
-      ? "past"
-      : Math.abs(monthIndex(targetDate) - monthIndex(row.date)) > FAR_MOVE_MONTHS
-        ? "far"
-        : null;
+  const closureTitles = getClosuresOnDate(context.closures ?? [], targetDate).map((closure) => closure.title);
+  const holidayNames = (context.holidays ?? [])
+    .filter((holiday) => holiday.date === targetDate)
+    .map((holiday) => holiday.name);
+  const warnings: AcademyLessonMoveWarning[] = [];
 
-  return { crossMonth: row.date.slice(0, 7) !== targetMonth, targetMonth, confirm };
+  if (closureTitles.length > 0) warnings.push({ kind: "closure", titles: closureTitles });
+  if (holidayNames.length > 0) warnings.push({ kind: "holiday", names: holidayNames });
+  if (targetDate < context.today) {
+    warnings.push({ kind: "past" });
+  } else if (Math.abs(monthIndex(targetDate) - monthIndex(row.date)) > FAR_MOVE_MONTHS) {
+    warnings.push({ kind: "far", fromMonth: sourceMonth });
+  }
+
+  return { crossMonth: sourceMonth !== targetMonth, targetMonth, warnings };
 }
 
 const ACADEMY_LESSON_ORIGIN_LABELS: Record<LessonEventOrigin, string> = {

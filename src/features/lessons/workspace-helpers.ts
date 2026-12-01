@@ -1,3 +1,5 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/api/query-keys";
 import { type Dispatch, type SetStateAction } from "react";
 
 import {
@@ -45,6 +47,14 @@ const hourMinuteFormatter = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hour12: false,
 });
+
+/** 일정을 옮긴 뒤 관련 달의 시간표와 급여를 새로 읽는다(다른 달 이동이면 두 달). */
+export function invalidateMovedLessonMonths(queryClient: QueryClient, academyId: string, months: string[]) {
+  for (const month of new Set(months)) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.lessonWorkspace.month(academyId, month) });
+  }
+  void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(academyId) });
+}
 
 /** 이동 창의 첫 상태. 시간 미정 수업은 시간 칸을 비우고 시간 미정으로 연다. */
 export function createMoveLessonDraft(

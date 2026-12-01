@@ -168,7 +168,7 @@ test("학원레슨을 다음 달 날짜로 옮기면 그 달 수업으로 잡힌
   const moveDialog = page.getByRole("dialog", { name: "이서윤 일정 이동" });
   await moveDialog.getByRole("textbox", { name: "이동 날짜" }).fill("2026-09-02");
 
-  await expect(moveDialog.getByText("9월 수업으로 잡혀요. 출석과 선생님 급여도 9월에 들어가요.")).toBeVisible();
+  await expect(moveDialog.getByText("2026년 9월 수업으로 잡혀요. 출석과 선생님 급여도 2026년 9월에 들어가요.")).toBeVisible();
   await expect(moveDialog.getByRole("alert")).toHaveCount(0);
   await moveDialog.getByRole("checkbox", { name: "시간 미정" }).click();
   await expect(moveDialog.getByRole("textbox", { name: "시작 시간" })).toHaveCount(0);
@@ -176,7 +176,7 @@ test("학원레슨을 다음 달 날짜로 옮기면 그 달 수업으로 잡힌
 
   // 원래 달에서 두 달 넘게 떨어진 날짜는 한 번 더 확인받는다.
   await moveDialog.getByRole("textbox", { name: "이동 날짜" }).fill("2026-12-02");
-  await expect(moveDialog.getByText("원래 날짜(8월)에서 두 달 넘게 떨어진 날짜예요.")).toBeVisible();
+  await expect(moveDialog.getByText("원래 날짜(2026년 8월)에서 2달 넘게 떨어진 날짜예요.")).toBeVisible();
   await expect(moveDialog.getByRole("button", { name: "이동 저장" })).toBeDisabled();
   await moveDialog.getByRole("checkbox", { name: "위 내용을 확인하고 옮기기" }).click();
   await expect(moveDialog.getByRole("button", { name: "이동 저장" })).toBeEnabled();

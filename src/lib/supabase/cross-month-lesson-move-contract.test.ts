@@ -38,8 +38,9 @@ describe("학원레슨 다른 달 이동 (20261201100000)", () => {
 
   it("개인레슨 수정도 달이나 선생님이 바뀌면 원래·새 급여 달을 확인한다", () => {
     expect(updatePrivate).toContain("v_lesson.teacher_id is distinct from p_teacher_id");
-    expect(updatePrivate).toContain("assert_salary_month_open(p_academy_id, v_lesson.teacher_id");
-    expect(updatePrivate).toContain("assert_salary_month_open(p_academy_id, p_teacher_id");
+    expect(updatePrivate).toContain("or v_old_month <> v_new_month then");
+    expect(updatePrivate).toContain("assert_salary_month_open(p_academy_id, v_lesson.teacher_id, v_old_month)");
+    expect(updatePrivate).toContain("assert_salary_month_open(p_academy_id, p_teacher_id, v_new_month)");
   });
 
   it("지급 완료 검사는 paid 정산만 보고 학원 사용자가 직접 부를 수 없다", () => {
