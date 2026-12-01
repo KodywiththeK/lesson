@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DailyAcademyAttendanceRow } from "@/domain/academy-lesson-attendance";
 import {
@@ -620,7 +620,15 @@ describe("결석 사유서와 월별 메모지 자동 기록", () => {
 });
 
 describe("학원 레슨표 일정 이동과 삭제", () => {
-  afterEach(() => vi.restoreAllMocks());
+  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("이동 다이얼로그는 사유를 비워도 같은 달 안에서 옮길 수 있다", async () => {
     const user = userEvent.setup();
@@ -636,7 +644,7 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
     expect(within(moveDialog).getByRole("button", { name: "이동 저장" })).toBeEnabled();
   });
 
-  it("이동 다이얼로그는 다른 달로 옮기려 하면 사용자 문구로 막는다", async () => {
+  it("이동 다이얼로그는 다른 달로도 옮길 수 있고 그 달 수업으로 잡힌다고 알려 준다", async () => {
     const user = userEvent.setup();
     renderAcademy();
 
@@ -647,8 +655,8 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
     await user.clear(dateField);
     await user.type(dateField, "2026-09-02");
 
-    expect(within(moveDialog).getByRole("alert")).toHaveTextContent("일정은 같은 달 안에서만 이동할 수 있습니다.");
-    expect(within(moveDialog).getByRole("button", { name: "이동 저장" })).toBeDisabled();
+    expect(within(moveDialog).getByText("9월 수업으로 잡혀요. 출석과 선생님 급여도 9월에 들어가요.")).toBeInTheDocument();
+    expect(within(moveDialog).getByRole("button", { name: "이동 저장" })).toBeEnabled();
   });
 
   it("출결이 처리된 일정은 이동·삭제하지 않고 초기화 후 다시 하라고 안내한다", async () => {
@@ -712,7 +720,15 @@ describe("학원 레슨표 일정 이동과 삭제", () => {
 });
 
 describe("일정 이동·삭제는 원생 기본 정보를 바꾸지 않는다", () => {
-  afterEach(() => vi.restoreAllMocks());
+  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   async function expectStudentStillRegistrable(user: User) {
     await user.click(screen.getByRole("button", { name: "일정 추가" }));
@@ -754,7 +770,15 @@ describe("일정 이동·삭제는 원생 기본 정보를 바꾸지 않는다",
 });
 
 describe("학원 레슨표 달력 드래그 이동", () => {
-  afterEach(() => vi.restoreAllMocks());
+  // 이동 창은 오늘보다 앞선 날짜를 한 번 더 확인받으므로 오늘을 데이터가 있는 달(2026-08) 안으로 둔다.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-20T03:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("일정을 같은 달의 다른 날짜로 끌어 놓으면 그 날짜로 옮겨진다", async () => {
     const user = userEvent.setup();
@@ -772,14 +796,16 @@ describe("학원 레슨표 달력 드래그 이동", () => {
     expect(success).toHaveBeenCalledWith("학원 일정을 이동했습니다.");
   });
 
-  it("다른 달 날짜로 끌어 놓으면 이동 창을 열지 않는다", () => {
+  it("다음 달의 흐린 날짜에 끌어 놓으면 그 날짜로 이동 창이 열린다", async () => {
     renderAcademy();
     const nextMonthCell = within(getCalendar()).getAllByRole("gridcell", { hidden: true }).at(-1) as HTMLElement;
+    const nextMonthDate = nextMonthCell.getAttribute("aria-label")!.slice(0, 10);
 
     dragChip("이서윤", getDayCell(21), nextMonthCell);
 
-    expect(screen.queryByRole("dialog", { name: "이서윤 일정 이동" })).not.toBeInTheDocument();
-    expect(within(getDayCell(21)).getByText("이서윤")).toBeInTheDocument();
+    const moveDialog = await screen.findByRole("dialog", { name: "이서윤 일정 이동" });
+    expect(within(moveDialog).getByLabelText("이동 날짜")).toHaveValue(nextMonthDate);
+    expect(within(moveDialog).getByText(/9월 수업으로 잡혀요/)).toBeInTheDocument();
   });
 
   it("같은 날짜에 놓거나 출결이 처리된 일정은 옮겨지지 않는다", () => {

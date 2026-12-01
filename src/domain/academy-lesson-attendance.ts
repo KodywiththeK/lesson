@@ -188,20 +188,37 @@ export function checkAcademyLessonEditable(
   };
 }
 
-/** 학원 레슨 일정은 같은 달 안에서만 이동한다. DB 함수도 같은 규칙으로 거부한다. */
-export function checkAcademyLessonMoveTarget(
+/** 원래 달에서 이만큼(개월) 넘게 떨어진 날짜로 옮기면 한 번 더 확인받는다. */
+const FAR_MOVE_MONTHS = 2;
+
+export type AcademyLessonMoveTarget = {
+  /** 다른 달로 옮기면 그 달의 출석·급여로 잡힌다. */
+  crossMonth: boolean;
+  targetMonth: string;
+  /** past: 오늘보다 앞선 날짜, far: 원래 달에서 두 달 넘게 떨어진 날짜 */
+  confirm: "past" | "far" | null;
+};
+
+const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7));
+
+/**
+ * 학원 레슨 일정은 어느 날짜로든 옮길 수 있다(2026-12-01 결정).
+ * 다른 달이면 그 달 수업으로 잡히고, 지난 날짜·먼 날짜는 화면에서 한 번 더 확인받는다.
+ */
+export function describeAcademyLessonMoveTarget(
   row: Pick<DailyAcademyAttendanceRow, "date">,
   targetDate: string,
-): AcademyLessonEditResult {
-  if (row.date.slice(0, 7) === targetDate.slice(0, 7)) {
-    return { ok: true };
-  }
+  today: string,
+): AcademyLessonMoveTarget {
+  const targetMonth = targetDate.slice(0, 7);
+  const confirm =
+    targetDate < today
+      ? "past"
+      : Math.abs(monthIndex(targetDate) - monthIndex(row.date)) > FAR_MOVE_MONTHS
+        ? "far"
+        : null;
 
-  return {
-    ok: false,
-    reason:
-      "일정은 같은 달 안에서만 이동할 수 있습니다. 다른 달에 수업을 잡으려면 일정 추가를 이용해 주세요.",
-  };
+  return { crossMonth: row.date.slice(0, 7) !== targetMonth, targetMonth, confirm };
 }
 
 const ACADEMY_LESSON_ORIGIN_LABELS: Record<LessonEventOrigin, string> = {

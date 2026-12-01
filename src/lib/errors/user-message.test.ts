@@ -104,4 +104,12 @@ describe("toUserMessage", () => {
     expect(toUserMessage("kaboom")).toBe(generic);
     expect(toUserMessage(undefined)).toBe(generic);
   });
+
+  it("지급을 마친 달로 일정을 옮기려 하면 DB의 안내 문구를 그대로 보여 준다", () => {
+    expect(
+      toUserMessage(
+        new Error("학원 일정을 이동하지 못했습니다: 12월 급여가 이미 지급돼 옮길 수 없어요. 지급을 취소하거나 다른 날짜를 골라 주세요."),
+      ),
+    ).toBe("12월 급여가 이미 지급돼 옮길 수 없어요. 지급을 취소하거나 다른 날짜를 골라 주세요.");
+  });
 });

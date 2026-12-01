@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   deleteAcademyLessonWithReason,
   generateAcademyLessonEvents,
-  moveAcademyLessonWithinMonth,
 } from "./academy-lesson-schedule";
 
 describe("generateAcademyLessonEvents", () => {
@@ -117,47 +116,6 @@ describe("generateAcademyLessonEvents", () => {
     );
 
     expect(events).toEqual([]);
-  });
-});
-
-describe("moveAcademyLessonWithinMonth", () => {
-  const event = {
-    id: "event-1",
-    academyId: "academy-1",
-    enrollmentId: "enrollment-1",
-    studentId: "student-1",
-    studentName: "김민지",
-    instrumentId: "piano",
-    instrumentName: "피아노",
-    date: "2026-08-10",
-    startTime: "15:00",
-    endTime: "15:50",
-    generatedFromEnrollment: true,
-  };
-
-  it("같은 월 안에서는 일정 날짜와 시간만 이동하고 원생 기본 요일은 바꾸지 않는다", () => {
-    const result = moveAcademyLessonWithinMonth(event, {
-      targetDate: "2026-08-12",
-      targetStartTime: "16:00",
-      targetEndTime: "16:50",
-    });
-
-    expect(result.movedEvent).toMatchObject({
-      date: "2026-08-12",
-      startTime: "16:00",
-      endTime: "16:50",
-    });
-    expect(result.enrollmentScheduleChanged).toBe(false);
-  });
-
-  it("다른 월로는 드래그 이동할 수 없다", () => {
-    expect(() =>
-      moveAcademyLessonWithinMonth(event, {
-        targetDate: "2026-09-01",
-        targetStartTime: "16:00",
-        targetEndTime: "16:50",
-      }),
-    ).toThrow("일정 이동은 같은 월 안에서만 가능합니다.");
   });
 });
 

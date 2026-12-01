@@ -142,8 +142,9 @@ export type MoveAcademyLessonEventInput = {
   academyId: string;
   lessonEventId: string;
   targetDate: string;
-  startTime: string;
-  endTime: string;
+  /** 둘 다 null이면 시간 미정으로 옮긴다. */
+  startTime: string | null;
+  endTime: string | null;
   reason: string;
 };
 
@@ -206,8 +207,8 @@ export type LessonWorkspaceSupabaseClient =
         p_academy_id: string;
         p_lesson_event_id: string;
         p_target_date: string;
-        p_start_time: string;
-        p_end_time: string;
+        p_start_time: string | null;
+        p_end_time: string | null;
         p_reason: string;
       },
     ): PromiseLike<SupabaseResult<LessonWorkspaceEventRow>>;

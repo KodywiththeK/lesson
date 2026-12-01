@@ -157,3 +157,45 @@ test("320px 개인레슨 등록에서 원생별 횟수 선택지가 화면 밖�
   expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(box!.x + box!.width).toBeLessThanOrEqual(320);
 });
+
+test("학원레슨을 다음 달 날짜로 옮기면 그 달 수업으로 잡힌다고 알려 주고, 시간 미정·확인 항목을 고를 수 있다", async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date("2026-08-21T12:00:00+09:00"));
+  await page.goto("/lessons/academy");
+
+  await page.getByRole("gridcell", { name: /2026-08-21/ }).click();
+  const dayDialog = page.getByRole("dialog", { name: "2026-08-21 출석 확인" });
+  await dayDialog.getByRole("button", { name: "이서윤 일정 이동" }).click();
+  const moveDialog = page.getByRole("dialog", { name: "이서윤 일정 이동" });
+  await moveDialog.getByRole("textbox", { name: "이동 날짜" }).fill("2026-09-02");
+
+  await expect(moveDialog.getByText("9월 수업으로 잡혀요. 출석과 선생님 급여도 9월에 들어가요.")).toBeVisible();
+  await expect(moveDialog.getByRole("alert")).toHaveCount(0);
+  await moveDialog.getByRole("checkbox", { name: "시간 미정" }).click();
+  await expect(moveDialog.getByRole("textbox", { name: "시작 시간" })).toHaveCount(0);
+  await expect(moveDialog.getByRole("button", { name: "이동 저장" })).toBeEnabled();
+
+  // 원래 달에서 두 달 넘게 떨어진 날짜는 한 번 더 확인받는다.
+  await moveDialog.getByRole("textbox", { name: "이동 날짜" }).fill("2026-12-02");
+  await expect(moveDialog.getByText("원래 날짜(8월)에서 두 달 넘게 떨어진 날짜예요.")).toBeVisible();
+  await expect(moveDialog.getByRole("button", { name: "이동 저장" })).toBeDisabled();
+  await moveDialog.getByRole("checkbox", { name: "위 내용을 확인하고 옮기기" }).click();
+  await expect(moveDialog.getByRole("button", { name: "이동 저장" })).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath("academy-move-cross-month.png") });
+});
+
+test("학원레슨 이동 창은 시간이 있을 때 날짜·시간 칸이 잘리지 않는다", async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date("2026-08-21T12:00:00+09:00"));
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/lessons/academy");
+    await page.getByRole("gridcell", { name: /2026-08-21/ }).click();
+    await page.getByRole("dialog", { name: "2026-08-21 출석 확인" }).getByRole("button", { name: "이서윤 일정 이동" }).click();
+    const moveDialog = page.getByRole("dialog", { name: "이서윤 일정 이동" });
+    const dateBox = moveDialog.getByRole("textbox", { name: "이동 날짜" });
+    await dateBox.fill("2026-12-02");
+    // 날짜 글자가 칸 안에 다 들어간다(잘리지 않는다).
+    expect(await dateBox.evaluate((input: HTMLInputElement) => input.scrollWidth <= input.clientWidth)).toBe(true);
+    await expect(moveDialog.getByRole("textbox", { name: "시작 시간" })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath(`academy-move-${width}.png`) });
+  }
+});

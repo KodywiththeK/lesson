@@ -8,7 +8,6 @@ import {
 } from "@/domain/academy-lesson-absence";
 import {
   checkAcademyLessonEditable,
-  checkAcademyLessonMoveTarget,
   type DailyAcademyAttendanceRow,
 } from "@/domain/academy-lesson-attendance";
 import {
@@ -79,10 +78,12 @@ export function useAcademyLessonActions({
 
     return client;
   };
-  const refreshWorkspace = () => {
-    void queryClient.invalidateQueries({
-      queryKey: queryKeys.lessonWorkspace.month(academyId, selectedMonth),
-    });
+  const refreshWorkspace = (months: string[] = [selectedMonth]) => {
+    for (const month of new Set(months)) {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.lessonWorkspace.month(academyId, month),
+      });
+    }
   };
   const failureToast = (title: string) => (error: unknown) => {
     toast.error(title, { description: toUserMessage(error) });
@@ -120,11 +121,15 @@ export function useAcademyLessonActions({
         academyId,
         lessonEventId: draft.row.lessonEventId,
         targetDate: draft.targetDate,
-        startTime: draft.startTime,
-        endTime: draft.endTime,
+        startTime: draft.timeUnspecified ? null : draft.startTime,
+        endTime: draft.timeUnspecified ? null : draft.endTime,
         reason: draft.reason,
       }),
-    onSuccess: refreshWorkspace,
+    // 다른 달로 옮기면 두 달의 시간표와 그 달 급여가 함께 바뀐다.
+    onSuccess: (_moved, draft) => {
+      refreshWorkspace([draft.row.date.slice(0, 7), draft.targetDate.slice(0, 7)]);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(academyId) });
+    },
     onError: failureToast("학원 일정 이동에 실패했습니다."),
   });
   const deleteMutation = useMutation({
@@ -134,7 +139,7 @@ export function useAcademyLessonActions({
         lessonEventId: draft.row.lessonEventId,
         reason: draft.reason,
       }),
-    onSuccess: refreshWorkspace,
+    onSuccess: () => refreshWorkspace(),
     onError: failureToast("학원 일정 삭제에 실패했습니다."),
   });
   const resolveMutation = useMutation({
@@ -219,13 +224,10 @@ export function useAcademyLessonActions({
 
   /** 이동에 성공하면 새로 생긴 일정 row를, 막히거나 실패하면 null을 돌려준다. */
   const moveLesson = async (draft: MoveLessonDraft) => {
-    const guard = [
-      checkAcademyLessonEditable(draft.row, "move"),
-      checkAcademyLessonMoveTarget(draft.row, draft.targetDate),
-    ].find((check) => !check.ok);
+    const editable = checkAcademyLessonEditable(draft.row, "move");
 
-    if (guard && !guard.ok) {
-      toast.error(guard.reason);
+    if (!editable.ok) {
+      toast.error(editable.reason);
       return null;
     }
 
@@ -237,27 +239,17 @@ export function useAcademyLessonActions({
       return null;
     }
 
-    updateSheets((sheets) =>
-      appendAcademyAttendanceRow(
-        removeAcademyAttendanceRow(sheets, academyId, draft.row.lessonEventId),
-        academyId,
-        moved,
-      ),
-    );
+    // 다른 달로 옮긴 일정은 지금 달 화면에서 빼기만 한다(옮긴 달은 그 달을 열 때 새로 읽는다).
+    updateSheets((sheets) => {
+      const withoutSource = removeAcademyAttendanceRow(sheets, academyId, draft.row.lessonEventId);
+      return moved.date.startsWith(selectedMonth)
+        ? appendAcademyAttendanceRow(withoutSource, academyId, moved)
+        : withoutSource;
+    });
     toast.success("학원 일정을 이동했습니다.");
 
     return moved;
   };
-
-  /** 달력에서 끌어 놓은 일정. 시간은 그대로 두고 날짜만 옮기며 사유는 묻지 않는다. */
-  const moveLessonToDate = (row: DailyAcademyAttendanceRow, targetDate: string) =>
-    moveLesson({
-      row,
-      targetDate,
-      startTime: row.startTime,
-      endTime: row.endTime,
-      reason: "",
-    });
 
   const deleteLesson = async (draft: DeleteLessonDraft) => {
     if (!draft.reason.trim()) {
@@ -352,7 +344,6 @@ export function useAcademyLessonActions({
     saveAttendance,
     resetAttendance,
     moveLesson,
-    moveLessonToDate,
     deleteLesson,
     resolveAbsence,
     isBusy,
