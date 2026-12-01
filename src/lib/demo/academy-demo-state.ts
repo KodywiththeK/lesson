@@ -1,3 +1,4 @@
+import { DEFAULT_ACADEMY_INSTRUMENTS, type AcademyInstrument } from "@/domain/academy-instruments";
 import { DEFAULT_OPERATING_WEEKDAYS } from "@/domain/academy-profile";
 import {
   canChangeLessonTicketDueOn,
@@ -91,6 +92,8 @@ export type DemoAcademyState = {
   academyName: string;
   /** 학원 운영 요일(0=일 ... 6=토). 요일별 인원확인과 보강일 추천에 쓴다. */
   operatingWeekdays: number[];
+  /** 악기·수업 설정(서버 `academy_instruments`). 색은 `instrumentColors`에 따로 있다. */
+  instruments: AcademyInstrument[];
   students: StudentListRow[];
   teachers: TeacherListRow[];
   enrollments: StudentEnrollment[];
@@ -365,6 +368,7 @@ export function createInitialDemoAcademyState(): DemoAcademyState {
     academyId: demoAcademyId,
     academyName: "더 클래식",
     operatingWeekdays: [...DEFAULT_OPERATING_WEEKDAYS],
+    instruments: DEFAULT_ACADEMY_INSTRUMENTS.map((instrument) => ({ ...instrument })),
     students: [...demoStudents],
     teachers: [...demoTeachers],
     enrollments: [...initialEnrollments],
