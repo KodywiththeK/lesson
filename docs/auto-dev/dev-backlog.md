@@ -51,7 +51,7 @@ Kody가 정한다. 비어 있으면 아래 '고르는 법' 순서대로 간다.
 | T1-0 | `pnpm verify` (lint + typecheck + test:run) | 완료 2026-11-30 |
 | T1-1 | 데모 데이터 화면 스크린샷: `pnpm screenshots`. 메뉴의 모든 화면(25개)을 375·768·1280 폭으로 찍어 `.auto-dev-tmp/screenshots/`에 저장 | 완료 2026-12-01 |
 | T1-2 | 화면 전후 비교: T1-1 결과를 main과 브랜치에서 찍어 픽셀 차이를 낸다. "화면이 안 바뀌어야 하는 코드 정리"의 증거로 쓴다. 스크린샷 시각을 2026-08-21 12:00 KST로 고정하고 `pnpm screenshots:baseline`(main) → `screenshots:compare`(브랜치) | 완료 2026-12-01 |
-| T1-3 | 폭별 목록 일관성 검사: 목록 화면마다 표·행·카드가 같은 데이터와 액션을 주는지 e2e로 확인하는 공용 도우미 | 대기 |
+| T1-3 | 폭별 목록 일관성 검사: 목록 화면마다 표·행·카드가 같은 데이터와 액션을 주는지 e2e로 확인하는 공용 도우미. `tests/e2e/helpers/responsive-list.ts`, 명령은 `docs/harness/commands.md`의 `responsive-lists` | 완료 2026-12-03 |
 
 ### T2 큰 파일 쪼개기 (동작 그대로)
 

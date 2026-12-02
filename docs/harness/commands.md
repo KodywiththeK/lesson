@@ -18,6 +18,11 @@
 - `pnpm test:components`: 컴포넌트 테스트 프로젝트만 실행한다.
 - `pnpm build:demo`: 데모 데이터(`NEXT_PUBLIC_E2E_DEMO=1`)로 production build를 만든다. `test:e2e`와 `screenshots`가 함께 쓴다. Supabase 공개 주소·키가 쉘에 없으면 가짜 로컬 값(`http://127.0.0.1:54321`)을 넣는다. `.env.local`이 없는 자동 개발 작업 폴더에서도 같은 결과가 나오게 하고, 데모 빌드가 운영 DB를 가리키지 않게 하려는 것이다. 응답은 e2e가 `page.route`로 가짜로 채운다.
 - `pnpm test:e2e`: 데모 빌드 뒤 Playwright E2E를 실행한다. 기본 포트는 `127.0.0.1:3107`이다.
+- `pnpm test:e2e responsive-lists`: 폭별 목록 일관성 검사만 돌린다(데모 빌드 포함). 목록 화면을 PC 표(1280)·태블릿 행(768)·폰 카드(375)로 열어 행 수, 열 값, 행 안 버튼·링크 이름이 PC 표와 같은지 본다. 빌드가 이미 있으면 `NEXT_PUBLIC_E2E_DEMO=1 pnpm exec playwright test responsive-lists`로 바로 돌린다.
+  - 도우미: `tests/e2e/helpers/responsive-list.ts`의 `expectSameListAcrossWidths(page, 설정)`. 설정은 `path`(경로), `table`(표의 `aria-label`), `columns`(비교할 머리글 = 좁은 화면 항목명), `rowActions`(행마다 있어야 할 버튼·링크 이름)다.
+  - 화면 더하기: `tests/e2e/responsive-lists.spec.ts`의 `cases`에 한 줄 넣는다. 폭마다 안 맞는 화면은 고치기 전까지 `test.fixme`로 두고 이유를 적는다.
+  - '도우미 자체 검사' 4개는 일부러 화면을 어긋나게 만들고 실패를 기대한다(`test.fail`). 목록에 ✘로 보여도 합계가 `passed`면 정상이다.
+  - 시각은 스크린샷과 같은 2026-08-21 12:00 KST로 고정한다. 한 폭에서만 숨은 칸은 `(숨김)`, 항목명이 머리글과 다르면 `[항목명: …]`으로 차이에 드러난다.
 - `pnpm test:e2e:ui`: Playwright UI 모드로 디버깅한다.
 - `pnpm verify`: `lint` → `typecheck` → `test:run`을 차례로 실행한다. 자동 개발(`docs/auto-dev/dev-team.md`)의 커밋 전 기본 검증이다. 화면이 넓게 바뀌면 `pnpm test:e2e`를 더한다.
 - `pnpm screenshots`: 데모 데이터로 빌드한 뒤 메뉴의 모든 화면을 폰(375)·태블릿(768)·PC(1280) 폭으로 찍어 `.auto-dev-tmp/screenshots/<SHOTS_LABEL>/`(기본 `current`)에 저장한다. 검사가 아니라 사진만 찍는다(`playwright.screenshots.config.ts`, 포트 3108). 전후를 눈으로 볼 때는 `SHOTS_LABEL=before`·`after`로 두 번 찍는다. 대상 목록은 `src/lib/auto-dev/screenshot-targets.ts`가 메뉴에서 뽑는다. 브라우저 시각은 2026-08-21 12:00 KST(시간대 Asia/Seoul)로 고정한다.
