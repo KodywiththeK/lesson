@@ -13,7 +13,7 @@ const listViewports = [
   { name: "폰 카드", width: 375, height: 812 },
 ] as const;
 
-type ListValues =Record<string, string>;
+type ListValues = Record<string, string>;
 
 export type ResponsiveListCase = {
   /** 테스트 이름에 쓰는 화면 이름 */
