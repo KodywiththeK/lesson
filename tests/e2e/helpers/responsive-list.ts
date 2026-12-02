@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { screenshotViewports } from "../../../src/lib/auto-dev/screenshot-targets";
+
 // 목록 표가 폭마다 같은 데이터와 액션을 주는지 보는 공용 도우미(dev-backlog T1-3).
 // 기준은 docs/engineering/design-system.md '표의 반응형 표현': 1024px 이상 표, 768~1023px 행, 767px 이하 카드.
 // 사용법은 docs/harness/commands.md의 `pnpm test:e2e responsive-lists`.
@@ -7,11 +9,11 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /** 데모 데이터가 몰려 있는 평일 낮. 스크린샷(tests/screenshots)과 같은 시각이라 '남은 일수' 같은 값이 날마다 바뀌지 않는다 */
 const demoNow = new Date("2026-08-21T12:00:00+09:00");
 
-const listViewports = [
-  { name: "PC 표", width: 1280, height: 900 },
-  { name: "태블릿 행", width: 768, height: 1024 },
-  { name: "폰 카드", width: 375, height: 812 },
-] as const;
+// 폭은 스크린샷과 같은 값을 쓴다. 기준인 PC 표를 맨 앞에 둔다
+const layoutNames = { desktop: "PC 표", tablet: "태블릿 행", mobile: "폰 카드" } as const;
+const listViewports = [...screenshotViewports]
+  .reverse()
+  .map((viewport) => ({ ...viewport, name: layoutNames[viewport.name] }));
 
 type ListValues = Record<string, string>;
 
@@ -76,12 +78,12 @@ async function readListSnapshot(
 ): Promise<ListRowSnapshot[]> {
   await page.setViewportSize({ width: viewport.width, height: viewport.height });
   await page.goto(testCase.path);
-  await page.waitForLoadState("networkidle");
 
   const table = page.getByRole("table", { name: testCase.table, exact: true });
-  await expect(table, `${viewport.name}에서 '${testCase.table}' 표가 보여야 한다`).toBeVisible();
   // 머리글 행에는 셀(td)이 없어 데이터 행만 남는다
   const rows = table.getByRole("row").filter({ has: page.locator("td") }).filter({ visible: true });
+  // networkidle 대신 데이터 행이 보일 때까지 기다린다. 모든 폭에서 행이 있어야 비교할 수 있다
+  await expect(rows.first(), `${viewport.name}에서 '${testCase.table}' 표에 데모 행이 보여야 한다`).toBeVisible();
 
   const snapshots: ListRowSnapshot[] = [];
   for (const row of await rows.all()) {
