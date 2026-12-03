@@ -1,6 +1,7 @@
-import type {
-  StudentInstrumentWeeklySchedule,
-  StudentListRow,
+import {
+  STUDENT_WEEKDAY_LABELS,
+  type StudentInstrumentWeeklySchedule,
+  type StudentListRow,
 } from "@/domain/student-list";
 import { STUDENT_DISCOUNTS, type StudentDiscountKind } from "@/domain/lesson-pricing";
 
@@ -84,7 +85,7 @@ export type StudentSupabaseRow = {
   student_instruments: StudentInstrumentSupabaseRow[] | null;
 };
 
-const WEEKDAY_LABEL_ORDER = ["월", "화", "수", "목", "금", "토", "일"];
+const WEEKDAY_LABEL_ORDER: readonly string[] = STUDENT_WEEKDAY_LABELS;
 
 function weekdayOrder(label: string) {
   const index = WEEKDAY_LABEL_ORDER.indexOf(label);

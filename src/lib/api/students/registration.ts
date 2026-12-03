@@ -13,7 +13,6 @@ import {
 import {
   getCurrentFinanceYear,
   normalizeOptionalText,
-  normalizeOptionalTime,
   resolveBirthYear,
   toDiscountPayload,
 } from "./rpc-values";
@@ -150,8 +149,8 @@ export async function registerStudentEnrollment(
         final_monthly_fee: instrument.finalMonthlyFee,
         weekly_schedules: instrument.weeklySchedules.map((schedule) => ({
           weekday: toKoreanWeekdayLabel(schedule.weekday),
-          start_time: normalizeOptionalTime(schedule.startTime),
-          end_time: normalizeOptionalTime(schedule.endTime),
+          start_time: normalizeOptionalText(schedule.startTime),
+          end_time: normalizeOptionalText(schedule.endTime),
         })),
       })),
     },

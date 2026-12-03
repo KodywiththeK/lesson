@@ -12,7 +12,6 @@ import type { StudentDiscountKind } from "@/domain/lesson-pricing";
 import type { SupabaseQueryResult } from "./rows";
 import {
   normalizeOptionalText,
-  normalizeOptionalTime,
   resolveBirthYear,
   toDiscountPayload,
 } from "./rpc-values";
@@ -179,8 +178,8 @@ function toEnrollmentRpcFields(fields: StudentEnrollmentFields) {
     final_monthly_fee: fields.finalMonthlyFee,
     weekly_schedules: fields.weeklySchedules.map((schedule) => ({
       weekday: schedule.weekdayLabel,
-      start_time: normalizeOptionalTime(schedule.startTime),
-      end_time: normalizeOptionalTime(schedule.endTime),
+      start_time: normalizeOptionalText(schedule.startTime),
+      end_time: normalizeOptionalText(schedule.endTime),
     })),
   };
 }

@@ -4,10 +4,7 @@ import type { StudentInstrumentDiscountSelection } from "@/domain/student-regist
 
 // 등록(registration)과 수정(updates) RPC가 함께 쓰는 입력값 다듬기. 두 RPC의 저장 형식이 같이 바뀐다.
 
-export function normalizeOptionalTime(value: string | undefined) {
-  return value?.trim() || null;
-}
-
+/** 빈 글자·공백만 있는 선택 입력(학년·시간·할인 이름 등)은 `null`로 보낸다. */
 export function normalizeOptionalText(value: string | undefined) {
   return value?.trim() || null;
 }
