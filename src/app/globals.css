@@ -335,6 +335,7 @@ div:has(> [data-responsive-table]) {
     padding: 0.75rem;
   }
 
+  /* [data-label]을 함께 적는 것은 480px 이하 기본 카드 규칙(항목명 왼쪽 grid)보다 우선하기 위해서다. */
   [data-mobile-layout="compact"] [data-slot="table-cell"],
   [data-mobile-layout="compact"] [data-slot="table-cell"][data-label] {
     display: flex;
@@ -361,9 +362,7 @@ div:has(> [data-responsive-table]) {
     color: var(--muted-foreground);
   }
 
-  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="title"]::before,
-  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="aside"]::before,
-  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="subtitle"]::before {
+  [data-mobile-layout="compact"] [data-slot="table-cell"]:is([data-mobile="title"], [data-mobile="aside"], [data-mobile="subtitle"])::before {
     display: none;
   }
 

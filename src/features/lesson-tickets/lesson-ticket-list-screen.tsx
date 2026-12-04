@@ -26,8 +26,6 @@ import {
 } from "@/components/layout/page-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -527,22 +525,16 @@ export function LessonTicketListScreen({
                   }}
                 />
               ) : null}
-              <Label className="grid gap-1 text-sm font-medium">
-                <span>정렬</span>
-                <NativeSelect
-                  aria-label="정렬"
-                  className="w-full"
-                  value={sort}
-                  onChange={(event) => {
-                    setSort(event.target.value as LessonTicketListSort);
-                    resetPage();
-                  }}
-                >
-                  <NativeSelectOption value="name">이름순</NativeSelectOption>
-                  <NativeSelectOption value="registered-desc">등록일 최신순</NativeSelectOption>
-                  <NativeSelectOption value="registered-asc">등록일 오래된순</NativeSelectOption>
-                </NativeSelect>
-              </Label>
+              <ListFilterSelect
+                label="정렬"
+                value={sort}
+                includeAll={false}
+                options={LESSON_TICKET_SORT_OPTIONS}
+                onChange={(value) => {
+                  setSort(value as LessonTicketListSort);
+                  resetPage();
+                }}
+              />
               <Button
                 type="button"
                 variant="outline"
@@ -848,7 +840,8 @@ function LessonTicketTable({
         {tickets.map((ticket) => {
           const needsAttention = hasLowOrNoRemaining(ticket);
           // 서비스 회차가 없으면 '유료 n회 · 서비스 0회'는 같은 숫자를 한 번 더 쓰는 것이라 숨긴다.
-          const hasService = (ticket.serviceTotalCount ?? 0) > 0;
+          const serviceTotal = ticket.serviceTotalCount ?? 0;
+          const hasService = serviceTotal > 0;
 
           return (
             <TableRow
@@ -863,8 +856,8 @@ function LessonTicketTable({
                 {formatCount(ticket.totalGrantedCount)}
                 {hasService ? (
                   <PaidServiceBreakdown
-                    paid={ticket.totalGrantedCount - (ticket.serviceTotalCount ?? 0)}
-                    service={ticket.serviceTotalCount ?? 0}
+                    paid={ticket.totalGrantedCount - serviceTotal}
+                    service={serviceTotal}
                   />
                 ) : null}
               </TableCell>
@@ -982,6 +975,12 @@ function PaidServiceBreakdown({ paid, service }: { paid: number; service: number
     </span>
   );
 }
+
+const LESSON_TICKET_SORT_OPTIONS: Array<{ value: LessonTicketListSort; label: string }> = [
+  { value: "name", label: "이름순" },
+  { value: "registered-desc", label: "등록일 최신순" },
+  { value: "registered-asc", label: "등록일 오래된순" },
+];
 
 /** 잔여 부족·소진·이미 만료된 회차권만 강조한다. */
 function hasLowOrNoRemaining(ticket: LessonTicketListRow) {

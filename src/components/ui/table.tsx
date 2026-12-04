@@ -5,21 +5,19 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * 767px 이하 카드 배치. 기본은 칸마다 한 줄(항목명 + 값)이다.
- * `compact`는 칸의 `mobile` 배치로 제목 줄과 3칸·2칸 묶음을 만든 짧은 카드다(globals.css).
+ * 767px 이하 카드 배치. 없으면 칸마다 한 줄(항목명 + 값)이다.
+ * `compact`는 칸의 `mobile` 자리로 제목 줄과 3칸·2칸 묶음을 만든 짧은 카드다(globals.css, design-system.md '폰 짧은 카드').
  */
-type TableMobileLayout = "default" | "compact"
-
 function Table({
   className,
-  mobileLayout = "default",
+  mobileLayout,
   ...props
-}: React.ComponentProps<"table"> & { mobileLayout?: TableMobileLayout }) {
+}: React.ComponentProps<"table"> & { mobileLayout?: "compact" }) {
   return (
     <div
       data-slot="table-container"
       data-responsive-table=""
-      data-mobile-layout={mobileLayout === "compact" ? "compact" : undefined}
+      data-mobile-layout={mobileLayout}
       className="relative w-full overflow-x-auto"
     >
       <table
@@ -93,6 +91,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
 /**
  * `compact` 카드에서 칸 자리. title·aside는 맨 윗줄(이름·상태), subtitle은 그 아래 보조 줄,
  * third·half는 한 줄에 3칸·2칸, full은 한 줄 전체다. title·subtitle·aside는 항목명을 숨긴다.
+ * 표가 `mobileLayout="compact"`일 때만 쓰인다.
  */
 type TableCellMobile = "title" | "subtitle" | "aside" | "third" | "half" | "full"
 
