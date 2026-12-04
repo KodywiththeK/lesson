@@ -543,6 +543,7 @@ export function createLessonTicketListQueryKey(
     status: options.filters?.status,
     group: options.filters?.group,
     activeStatus: options.filters?.activeStatus,
+    sort: options.filters?.sort,
     page: options.page?.toString(),
     pageSize: options.pageSize?.toString(),
   });

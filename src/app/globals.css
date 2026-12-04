@@ -323,3 +323,62 @@ div:has(> [data-responsive-table]) {
     align-items: start;
   }
 }
+
+/* 짧은 카드(Table mobileLayout="compact"): 이름·상태 한 줄, 회수 같은 짧은 값은 3칸씩 묶는다. */
+@media (max-width: 767px) {
+  [data-mobile-layout="compact"] [data-slot="table-body"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-row"] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 0.75rem;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"],
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-label] {
+    display: flex;
+    grid-column: span 6;
+    padding: 0.25rem;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="title"] {
+    grid-row: 1;
+    grid-column: 1 / 5;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="aside"] {
+    grid-row: 1;
+    grid-column: 5 / 7;
+    align-items: flex-end;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="subtitle"] {
+    grid-row: 2;
+    padding-top: 0;
+    color: var(--muted-foreground);
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="title"]::before,
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="aside"]::before,
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="subtitle"]::before {
+    display: none;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="third"] {
+    grid-column: span 2;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="half"] {
+    grid-column: span 3;
+  }
+
+  [data-mobile-layout="compact"] [data-slot="table-cell"][data-mobile="full"] {
+    border-top: 1px solid var(--border);
+    margin-top: 0.25rem;
+    padding-top: 0.5rem;
+  }
+}
+

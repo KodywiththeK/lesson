@@ -177,9 +177,9 @@ describe("LessonTicketListScreen", () => {
     expect(within(row).getAllByRole("cell").map((cell) => cell.textContent)).toEqual([
       "김민지",
       "피아노",
-      "12회유료 12회 · 서비스 0회",
+      "12회",
       "10회",
-      "2회유료 2회 · 서비스 0회",
+      "2회",
       "2026-08-01",
       "2026-09-07",
       "6일 남음",
@@ -191,8 +191,30 @@ describe("LessonTicketListScreen", () => {
       within(row).getByRole("button", { name: "김민지 피아노 회차권 수정" }),
     ).toBeInTheDocument();
     expect(within(row).getAllByRole("cell").map((cell) => cell.getAttribute("data-label"))).toEqual(headers);
+    // 폰에서는 원생·상태를 맨 위 한 줄, 회수 셋을 한 줄로 모은 짧은 카드로 보여 준다(같은 행·같은 액션).
+    expect(table.parentElement).toHaveAttribute("data-mobile-layout", "compact");
+    expect(within(row).getAllByRole("cell").map((cell) => cell.getAttribute("data-mobile"))).toEqual([
+      "title", "subtitle", "third", "third", "third", "third", "third", "third", "aside", "full", "full",
+    ]);
     expect(screen.queryByRole("list", { name: "모바일 회차권 목록" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "김민지 피아노 회차권 수정" })).toHaveLength(1);
+  });
+
+  it("서비스 회차가 있는 회차권만 총 부여·잔여 아래에 유료·서비스 내역을 보여 준다", async () => {
+    renderLessonTicketListScreen(listLessonTickets([
+      {
+        ...lessonTickets[0],
+        totalGrantedCount: 10,
+        remainingCount: 5,
+        serviceTotalCount: 2,
+        serviceRemainingCount: 1,
+      },
+    ]));
+
+    const row = await screen.findByRole("row", { name: /김민지/ });
+    const cellTexts = within(row).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cellTexts).toContain("10회유료 8회 · 서비스 2회");
+    expect(cellTexts).toContain("5회유료 4회 · 서비스 1회");
   });
 
   it("만료 당일은 0일 남음과 오늘까지 사용 가능을, 지난 회차권은 만료를 보여준다", async () => {
@@ -307,6 +329,29 @@ describe("LessonTicketListScreen", () => {
       },
     });
     expect(seenOptions.at(-1)).not.toHaveProperty("expiringWithinDays");
+  });
+
+  it("정렬에서 등록일 최신순을 고르면 그 기준으로 조회하고 초기화하면 이름순으로 돌아간다", async () => {
+    const user = userEvent.setup();
+    const seenOptions: Parameters<LessonTicketListQueryOptionsFactory>[0][] = [];
+
+    renderLessonTicketListScreen((options) => {
+      seenOptions.push(options);
+      return {
+        queryKey: ["lesson-tickets", options.academyId, options.filters?.sort ?? ""],
+        queryFn: async () => buildLessonTicketList(lessonTickets, options),
+      };
+    });
+
+    await screen.findByRole("cell", { name: "김민지" });
+    const sortSelect = screen.getByRole("combobox", { name: "정렬" });
+    expect(sortSelect).toHaveValue("name");
+
+    await user.selectOptions(sortSelect, "registered-desc");
+    expect(seenOptions.at(-1)?.filters).toMatchObject({ sort: "registered-desc" });
+
+    await user.click(screen.getByRole("button", { name: "초기화" }));
+    expect(screen.getByRole("combobox", { name: "정렬" })).toHaveValue("name");
   });
 
   it("Supabase 오류가 나면 화면에서 확인 가능한 오류 상태를 보여준다", async () => {
