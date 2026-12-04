@@ -21,6 +21,14 @@ const eslintConfig = [
               group: ["@/lib/api/*/*", "**/lib/api/*/*", "**/api/students/*", "./students/*"],
               message: "나눈 API 모듈은 진입점(@/lib/api/<이름>)으로 가져오세요.",
             },
+            {
+              // 나눈 화면 폴더는 화면 파일 하나만 밖에서 가져온다. 폴더 안끼리는 `./`로 가져온다.
+              group: [
+                "**/status-management/*",
+                "!**/status-management/status-management-screen",
+              ],
+              message: "휴원/퇴원 관리는 화면 진입점(status-management-screen)으로만 가져오세요.",
+            },
           ],
         },
       ],
