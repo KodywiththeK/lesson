@@ -54,7 +54,13 @@ type EnrollmentRpcFields = {
 };
 
 type EnrollmentRpcChange =
-  | ({ action: "update"; student_instrument_id: string; effective_from: string } & EnrollmentRpcFields)
+  | ({
+      action: "update";
+      student_instrument_id: string;
+      effective_from: string;
+      /** 있을 때만 이번 달 입금 전 수강료를 새 레슨비로 바꾼다. 없으면 다음 달부터(기존 동작). */
+      fee_applies_from?: "this_month";
+    } & EnrollmentRpcFields)
   | ({ action: "add"; started_on: string } & EnrollmentRpcFields)
   | { action: "end"; student_instrument_id: string };
 
@@ -81,6 +87,7 @@ type UpdateStudentEnrollmentsRpcResult = {
   added?: Array<{ student_instrument_id: string; instrument_id?: string }>;
   ended?: Array<{ student_instrument_id: string; remaining_event_count?: number }>;
   discount_snapshot_warning?: boolean;
+  fee_paid_month_kept?: boolean;
 };
 
 /**
@@ -116,6 +123,7 @@ export async function updateStudentEnrollments(
       remainingEventCount: ended.remaining_event_count ?? 0,
     })),
     ...(data?.discount_snapshot_warning ? { discountSnapshotWarning: true } : {}),
+    ...(data?.fee_paid_month_kept ? { feePaidMonthKept: true } : {}),
   };
 }
 
@@ -151,6 +159,7 @@ function toEnrollmentRpcChange(change: StudentEnrollmentChange): EnrollmentRpcCh
       student_instrument_id: change.studentInstrumentId,
       ...toEnrollmentRpcFields(change),
       effective_from: change.effectiveFrom ?? getFinanceToday(),
+      ...(change.feeAppliesFrom === "this-month" ? { fee_applies_from: "this_month" as const } : {}),
       // 할인 종류를 고르지 않은 수정은 서버의 기존 할인 종류를 유지하도록 보내지 않는다.
       ...(change.discountKinds ? toDiscountRpcFields(change) : {}),
     };

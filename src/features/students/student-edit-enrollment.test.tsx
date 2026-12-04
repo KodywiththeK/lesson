@@ -457,6 +457,7 @@ describe("원생 수정 폼 수업 형태 정책", () => {
 
     await user.clear(within(dialog).getByLabelText("바이올린 레슨비"));
     await user.type(within(dialog).getByLabelText("바이올린 레슨비"), "210000");
+    await user.click(within(dialog).getByRole("radio", { name: /다음 달부터/ }));
     await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
 
     await waitFor(() => expect(updateStudent).toHaveBeenCalledTimes(1));
@@ -472,6 +473,19 @@ describe("원생 수정 폼 수업 형태 정책", () => {
 });
 
 describe("원생 수정 저장 결과", () => {
+  it("이번 달 수강료가 이미 입금 완료라 그대로 두었으면 다음 달부터 반영된다고 안내한다", async () => {
+    const updateStudent = vi.fn().mockResolvedValue({
+      addedStudentInstrumentIds: [], ended: [], feePaidMonthKept: true,
+    });
+    const { user, dialog } = await openEditForm("김민지", updateStudent);
+    const fee = within(dialog).getByRole("textbox", { name: "레슨비" });
+    await user.clear(fee);
+    await user.type(fee, "160000");
+    await user.click(within(dialog).getByRole("radio", { name: /이번 달부터/ }));
+    await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("원생 정보를 수정했습니다.",
+      expect.objectContaining({ description: expect.stringContaining("이번 달 수강료는 이미 입금 완료라 그대로 두었어요") })));
+  });
   it("구성을 알 수 없는 과거 소개 할인은 수강료 정정 안내를 보여준다", async () => {
     const updateStudent = vi.fn().mockResolvedValue({
       addedStudentInstrumentIds: [], ended: [], discountSnapshotWarning: true,
@@ -568,6 +582,32 @@ describe("원생 수정 폼 요일 변경 적용일", () => {
     await waitFor(() => expect(updateStudent).toHaveBeenCalledTimes(1));
     expect(updateStudent.mock.calls[0][0].changes).toEqual([
       expect.objectContaining({ action: "update", studentInstrumentId: "si-piano", effectiveFrom: "2099-12-15" }),
+    ]);
+  });
+});
+
+describe("원생 수정 폼 레슨비 반영 시점", () => {
+  it("학원레슨 레슨비를 바꾸면 이번 달부터·다음 달부터를 고르게 하고, 고르기 전에는 저장할 수 없다", async () => {
+    const updateStudent = vi.fn().mockResolvedValue({ warnings: [] });
+    const { user, dialog } = await openEditForm("김민지", updateStudent);
+
+    expect(within(dialog).queryByRole("radiogroup", { name: "레슨비 반영 시점" })).not.toBeInTheDocument();
+
+    const fee = within(dialog).getByRole("textbox", { name: "레슨비" });
+    await user.clear(fee);
+    await user.type(fee, "160000");
+
+    const group = within(dialog).getByRole("radiogroup", { name: "레슨비 반영 시점" });
+    expect(within(dialog).getByText("레슨비를 언제부터 반영할지 골라 주세요.")).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "수정완료" })).toBeDisabled();
+
+    await user.click(within(group).getByRole("radio", { name: /이번 달부터/ }));
+    expect(within(group).getByText(/이번 달 수강료 중 아직 입금 전인 것을 새 금액으로 바꿔요/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
+
+    await waitFor(() => expect(updateStudent).toHaveBeenCalledTimes(1));
+    expect(updateStudent.mock.calls[0][0].changes).toEqual([
+      expect.objectContaining({ action: "update", studentInstrumentId: "si-piano", lessonFee: 160000, feeAppliesFrom: "this-month" }),
     ]);
   });
 });

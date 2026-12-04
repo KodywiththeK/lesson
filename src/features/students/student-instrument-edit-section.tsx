@@ -4,6 +4,9 @@ import { DateField } from "@/components/operations/date-time-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { RadioCardOption } from "@/components/shared/radio-card-option";
+import { RadioGroup } from "@/components/ui/radio-group";
+import type { StudentFeeAppliesFrom } from "@/domain/student-enrollment-edit";
 import {
   changeLessonFeeLessonType,
   updateLessonFeeWeekdayCount,
@@ -17,6 +20,8 @@ import type { LessonTypeChoice } from "./student-enrollment-edit-state";
 import {
   getEditTeacherChoices,
   getInstrumentScheduleError,
+  getInstrumentFeeTimingError,
+  hasInstrumentFeeChange,
   hasInstrumentScheduleChange,
   type InstrumentEditDraft,
 } from "./student-instrument-edit";
@@ -216,6 +221,64 @@ export function StudentInstrumentEditSection({
             : draft.schedules,
         })}
       />
+      {hasInstrumentFeeChange(draft) ? (
+        <FeeAppliesFromChoice
+          labelPrefix={labelPrefix}
+          value={draft.feeAppliesFrom}
+          error={getInstrumentFeeTimingError(draft)}
+          onChange={(feeAppliesFrom) => onChange({ ...draft, feeAppliesFrom })}
+        />
+      ) : null}
     </section>
+  );
+}
+
+const FEE_APPLIES_FROM_OPTIONS: Array<{ value: StudentFeeAppliesFrom; label: string; description: string }> = [
+  {
+    value: "this-month",
+    label: "이번 달부터",
+    description: "이번 달 수강료 중 아직 입금 전인 것을 새 금액으로 바꿔요. 이미 입금한 달은 그대로예요.",
+  },
+  {
+    value: "next-month",
+    label: "다음 달부터",
+    description: "이번 달 수강료는 그대로 두고 다음 달 수강료부터 새 금액으로 만들어요.",
+  },
+];
+
+/** 학원레슨 레슨비를 바꿨을 때 수입 관리의 월 수강료에 언제부터 반영할지 고른다(2026-12-04 Kody). */
+function FeeAppliesFromChoice({
+  labelPrefix,
+  value,
+  error,
+  onChange,
+}: {
+  labelPrefix: string;
+  value: StudentFeeAppliesFrom | "";
+  error: string | null;
+  onChange: (value: StudentFeeAppliesFrom) => void;
+}) {
+  const errorId = useId();
+
+  return (
+    <div className="grid gap-2">
+      <span className="text-sm font-medium">레슨비 반영 시점</span>
+      <RadioGroup
+        aria-label={`${labelPrefix}레슨비 반영 시점`}
+        aria-describedby={error ? errorId : undefined}
+        value={value}
+        onValueChange={(next) => onChange(next as StudentFeeAppliesFrom)}
+        className="sm:grid-cols-2"
+      >
+        {FEE_APPLIES_FROM_OPTIONS.map((option) => (
+          <RadioCardOption key={option.value} {...option} checked={value === option.value} />
+        ))}
+      </RadioGroup>
+      {error ? (
+        <p id={errorId} className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

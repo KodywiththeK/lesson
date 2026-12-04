@@ -5,7 +5,7 @@ import {
   type LessonFeeDraft,
 } from "@/domain/lesson-fee-draft";
 import type { StudentListInstrument, StudentListRow } from "@/domain/student-list";
-import type { StudentEnrollmentFields } from "@/domain/student-enrollment-edit";
+import type { StudentEnrollmentFields, StudentFeeAppliesFrom } from "@/domain/student-enrollment-edit";
 import { getLessonScheduleValidationError } from "@/domain/student-registration";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
@@ -28,6 +28,10 @@ export type InstrumentEditDraft = {
   scheduleEffectiveFrom: string;
   /** 수정 창을 연 때의 요일·시간·선생님·수업 형태. 바뀌었는지 비교한다. */
   initialScheduleKey: string;
+  /** 학원레슨 레슨비를 바꿨을 때 고른 반영 시점. 고르기 전에는 빈 값이고 저장할 수 없다. */
+  feeAppliesFrom: StudentFeeAppliesFrom | "";
+  /** 수정 창을 연 때의 레슨비. 바뀌었는지 비교한다. */
+  initialLessonFee: number;
 };
 
 /** 시간표를 다시 만드는 값(선생님·수업 형태·요일별 시간)만 모은 비교 키. 진도·레슨비는 빼고 본다. */
@@ -41,6 +45,14 @@ function toScheduleKey(draft: ScheduleFields) {
 /** 요일·시간·선생님·수업 형태 중 하나라도 바꿨는지. 바꿨을 때만 변경 적용일을 묻고 보낸다. */
 export function hasInstrumentScheduleChange(draft: InstrumentEditDraft) {
   return toScheduleKey(draft) !== draft.initialScheduleKey;
+}
+
+/**
+ * 학원레슨 레슨비를 바꿨는지. 월 수강료 기록(고정 수입)은 학원레슨만 있어, 바꿨을 때만 반영 시점을 묻는다.
+ * 할인만 바꾼 것은 서버가 이번 달 입금 전 수강료에 이미 자동 반영한다.
+ */
+export function hasInstrumentFeeChange(draft: InstrumentEditDraft) {
+  return draft.lessonType === "academy" && draft.fee.lessonFee !== draft.initialLessonFee;
 }
 
 /** 기존 수강 하나를 고치는 저장 값. 악기(`instrumentId`)는 읽기 전용이라 그대로 보낸다. */
@@ -84,7 +96,16 @@ export function createInstrumentEditDraft(
     fee: createLessonFeeDraftFromInstrument(instrument),
     scheduleEffectiveFrom: getFinanceToday(),
     initialScheduleKey: toScheduleKey(schedule),
+    feeAppliesFrom: "",
+    initialLessonFee: instrument.lessonFee,
   };
+}
+
+/** 학원레슨 레슨비를 바꿨는데 반영 시점을 고르지 않았으면 저장을 막는다. 안내는 반영 시점 선택지 옆에 둔다. */
+export function getInstrumentFeeTimingError(draft: InstrumentEditDraft) {
+  return hasInstrumentFeeChange(draft) && !draft.feeAppliesFrom
+    ? "레슨비를 언제부터 반영할지 골라 주세요."
+    : null;
 }
 
 export function getInstrumentScheduleError(draft: InstrumentEditDraft) {

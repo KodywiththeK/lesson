@@ -11,10 +11,12 @@ import {
   buildInstrumentUpdate,
   createInstrumentEditDraft,
   getEditableInstruments,
+  getInstrumentFeeTimingError,
   getInstrumentScheduleError,
   getInstrumentSectionLabels,
   toWeeklyScheduleChanges,
   type InstrumentEditDraft,
+  hasInstrumentFeeChange,
   hasInstrumentScheduleChange,
 } from "./student-instrument-edit";
 import {
@@ -258,7 +260,9 @@ export function getBlockedSectionLabels(
 
     return (
       !edits.endedIds.includes(studentInstrumentId) &&
-      (getInstrumentScheduleError(draft) !== null || isReferralMonthMissing(draft.fee, referenceMonth))
+      (getInstrumentScheduleError(draft) !== null ||
+        getInstrumentFeeTimingError(draft) !== null ||
+        isReferralMonthMissing(draft.fee, referenceMonth))
     );
   });
   const blockedAdded = getAddedInstrumentLabels(edits.added).filter((_, index) => {
@@ -319,6 +323,7 @@ export function buildEnrollmentChanges({
         ...update,
         action: "update",
         ...(hasInstrumentScheduleChange(draft) ? { effectiveFrom: draft.scheduleEffectiveFrom } : {}),
+        ...(hasInstrumentFeeChange(draft) && draft.feeAppliesFrom ? { feeAppliesFrom: draft.feeAppliesFrom } : {}),
       },
     ];
   });

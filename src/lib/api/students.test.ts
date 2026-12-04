@@ -905,6 +905,28 @@ describe("updateStudentEnrollments", () => {
     });
   });
 
+  it("레슨비를 이번 달부터 반영하기로 고르면 fee_applies_from을 보내고, 다음 달부터면 보내지 않는다", async () => {
+    const { client, calls } = createRecorder();
+
+    await updateStudentEnrollments(client, {
+      ...baseInput,
+      changes: [
+        { ...academyPiano, action: "update", studentInstrumentId: "si-piano", feeAppliesFrom: "this-month" },
+        { ...academyPiano, action: "update", studentInstrumentId: "si-violin", feeAppliesFrom: "next-month" },
+      ],
+    });
+
+    const [thisMonth, nextMonth] = calls[0].payload.p_instruments as Array<Record<string, unknown>>;
+    expect(thisMonth.fee_applies_from).toBe("this_month");
+    expect(nextMonth).not.toHaveProperty("fee_applies_from");
+  });
+
+  it("이번 달 수강료가 이미 입금 완료라 그대로 둔 수강을 알려 준다", async () => {
+    const { client } = createRecorder({ data: { added: [], ended: [], fee_paid_month_kept: true } });
+    const result = await updateStudentEnrollments(client, { ...baseInput, changes: [] });
+    expect(result.feePaidMonthKept).toBe(true);
+  });
+
   it("과거 소개 할인 구성이 불명확하다는 서버 안내를 전달한다", async () => {
     const { client } = createRecorder({ data: { added: [], ended: [], discount_snapshot_warning: true } });
     const result = await updateStudentEnrollments(client, { ...baseInput, changes: [] });
