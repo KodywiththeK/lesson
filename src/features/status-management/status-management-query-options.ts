@@ -4,6 +4,8 @@ import type { ListView } from "@/domain/common-list";
 import type {
   StatusManagementFetchOptions,
   StatusManagementListItem,
+  StudentManagedStatus,
+  TeacherManagedStatus,
 } from "@/domain/status-management";
 import { queryKeys } from "@/lib/api/query-keys";
 import {
@@ -23,8 +25,8 @@ export type StatusManagementQueryOptions = {
   queryFn: () => Promise<ListView<StatusManagementListItem>>;
 };
 
-export type StudentStatus = "suspended" | "withdrawn";
-export type TeacherStatus = "on_leave" | "resigned";
+export type StudentStatus = StudentManagedStatus;
+export type TeacherStatus = TeacherManagedStatus;
 export type StudentStatusOptions = StatusManagementFetchOptions<StudentStatus>;
 export type TeacherStatusOptions = StatusManagementFetchOptions<TeacherStatus>;
 

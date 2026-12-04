@@ -11,14 +11,16 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import type { ListView, PageSizeOption } from "@/domain/common-list";
-import type { StatusManagementListItem } from "@/domain/status-management";
+import type {
+  ManagedStatus,
+  StatusManagementListItem,
+} from "@/domain/status-management";
 import { toUserMessage } from "@/lib/errors/user-message";
 
-import type { StudentStatus, TeacherStatus } from "./status-management-query-options";
 import { StatusManagementTable } from "./status-management-table";
 import type { PendingTransition } from "./status-transitions";
 
-export function ManagedStatusPanel<TStatus extends StudentStatus | TeacherStatus>({
+export function ManagedStatusPanel<TStatus extends ManagedStatus>({
   tabs,
   value,
   onValueChange,
