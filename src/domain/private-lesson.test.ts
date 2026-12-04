@@ -264,8 +264,8 @@ describe("buildPrivateLessonStudentSearchResults", () => {
           statusLabel: "결석",
         },
         schedule: [
-          { lessonId: "older-lesson", date: "2026-08-17", weekdayLabel: "월", sessionLabel: "1회차" },
-          { lessonId: "recent-lesson", date: "2026-08-19", weekdayLabel: "수", sessionLabel: "2회차" },
+          { lessonId: "older-lesson", date: "2026-08-17", startTime: "15:00", weekdayLabel: "월", sessionLabel: "1회차" },
+          { lessonId: "recent-lesson", date: "2026-08-19", startTime: "15:00", weekdayLabel: "수", sessionLabel: "2회차" },
         ],
       },
     ]);
@@ -326,22 +326,23 @@ describe("buildPrivateLessonStudentSearchResults", () => {
     );
 
     expect(
-      result.schedule.map((item) => [item.lessonId, item.date, item.weekdayLabel, item.sessionLabel]),
+      result.schedule.map((item) => [item.lessonId, item.date, item.startTime, item.weekdayLabel, item.sessionLabel]),
     ).toEqual([
-      ["l-1", "2026-08-04", "화", "1/4"],
-      ["l-2", "2026-08-11", "화", "2/4"],
+      ["l-1", "2026-08-04", "15:00", "화", "1/4"],
+      ["l-2", "2026-08-11", "15:00", "화", "2/4"],
     ]);
   });
 });
 
 describe("formatPrivateLessonScheduleCopyText", () => {
-  it("날짜 오름차순으로 줄마다 `8/4 (화) - 1/4` 형태를 만든다", () => {
+  it("날짜·시간 오름차순으로 줄마다 `8/4 (화) 15:00 - 1/4` 형태를 만든다", () => {
     expect(
       formatPrivateLessonScheduleCopyText([
-        { lessonId: "l-2", date: "2026-08-11", weekdayLabel: "화", sessionLabel: "2/4" },
-        { lessonId: "l-1", date: "2026-08-04", weekdayLabel: "화", sessionLabel: "1/4" },
+        { lessonId: "l-2", date: "2026-08-11", startTime: "15:00", weekdayLabel: "화", sessionLabel: "2/4" },
+        { lessonId: "l-3", date: "2026-08-04", startTime: "17:30", weekdayLabel: "화", sessionLabel: "2/4 반" },
+        { lessonId: "l-1", date: "2026-08-04", startTime: "15:00", weekdayLabel: "화", sessionLabel: "1/4" },
       ]),
-    ).toBe("8/4 (화) - 1/4\n8/11 (화) - 2/4");
+    ).toBe("8/4 (화) 15:00 - 1/4\n8/4 (화) 17:30 - 2/4 반\n8/11 (화) 15:00 - 2/4");
   });
 });
 
