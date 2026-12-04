@@ -12,7 +12,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import type { StatusManagementEntityType } from "@/domain/status-management";
+import type {
+  StatusManagementEntityType,
+  StudentManagedStatus,
+  TeacherManagedStatus,
+} from "@/domain/status-management";
 import { invalidateAfterPeopleChange } from "@/lib/api/query-invalidation";
 import { updateStudentStatus as updateStudentStatusApi } from "@/lib/api/students";
 import { updateTeacherStatus as updateTeacherStatusApi } from "@/lib/api/teachers";
@@ -29,9 +33,7 @@ import {
   createMissingSupabaseClientState,
   createStatusManagementSupabaseClient,
   type StatusManagementQueryOptions,
-  type StudentStatus,
   type StudentStatusOptions,
-  type TeacherStatus,
   type TeacherStatusOptions,
 } from "./status-management-query-options";
 import { StatusTransitionDialog } from "./status-transition-dialog";
@@ -74,9 +76,9 @@ export function StatusManagementScreen({
   const [entityType, setEntityType] =
     useState<StatusManagementEntityType>("student");
   const [studentStatus, setStudentStatus] =
-    useState<StudentStatus>("suspended");
+    useState<StudentManagedStatus>("suspended");
   const [teacherStatus, setTeacherStatus] =
-    useState<TeacherStatus>("on_leave");
+    useState<TeacherManagedStatus>("on_leave");
   const [pendingTransition, setPendingTransition] =
     useState<PendingTransition | null>(null);
   const [reason, setReason] = useState("");

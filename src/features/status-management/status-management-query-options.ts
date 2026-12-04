@@ -25,10 +25,8 @@ export type StatusManagementQueryOptions = {
   queryFn: () => Promise<ListView<StatusManagementListItem>>;
 };
 
-export type StudentStatus = StudentManagedStatus;
-export type TeacherStatus = TeacherManagedStatus;
-export type StudentStatusOptions = StatusManagementFetchOptions<StudentStatus>;
-export type TeacherStatusOptions = StatusManagementFetchOptions<TeacherStatus>;
+export type StudentStatusOptions = StatusManagementFetchOptions<StudentManagedStatus>;
+export type TeacherStatusOptions = StatusManagementFetchOptions<TeacherManagedStatus>;
 
 type StatusManagementSupabaseClient = StudentListSupabaseClient &
   StudentUpdateSupabaseClient &
