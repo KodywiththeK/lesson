@@ -19,7 +19,7 @@ describe("DashboardShortcuts", () => {
     });
   });
 
-  it("설명은 링크 이름에 남아 스크린리더가 읽는다(폰에서 화면에 숨기는 것은 e2e가 본다)", () => {
+  it("설명은 링크 이름에 남아 스크린리더가 읽는다", () => {
     render(<DashboardShortcuts permissionContext={{ role: "owner" }} />);
 
     expect(screen.getByRole("link", { name: /회차권.*잔여 부족 상태를 관리합니다/ })).toHaveAttribute("href", "/passes");

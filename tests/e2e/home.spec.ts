@@ -167,10 +167,13 @@ test("바로가기는 폰에서 2칸 짧은 타일이고 설명은 640px 이상�
   const links = page.getByRole("region", { name: "바로가기" }).getByRole("link");
   for (const width of [375, 768]) {
     await page.setViewportSize({ width, height: 812 });
-    const [first, second] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+    const [first, second, descriptionBox] = await Promise.all([
+      links.nth(0).boundingBox(),
+      links.nth(1).boundingBox(),
+      page.getByText(description).boundingBox(),
+    ]);
     // 폰·태블릿 모두 한 줄에 두 개다.
     expect(Math.abs(first!.y - second!.y)).toBeLessThanOrEqual(1);
-    const descriptionBox = await page.getByText(description).boundingBox();
     if (width < 640) {
       // sr-only: 화면에서는 1px로 숨고 스크린리더만 읽는다.
       expect(descriptionBox!.width).toBeLessThanOrEqual(1);

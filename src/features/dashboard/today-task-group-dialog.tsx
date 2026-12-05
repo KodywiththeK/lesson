@@ -74,7 +74,7 @@ export function TodayTaskGroupDialog({
   );
 }
 
-/** 폰 짧은 카드 배치(design-system.md)를 모달이라 모든 폭에 쓴다: 맨 윗줄 제목·금액, 보조 줄 상세·연락처, 작은 줄 상태. */
+/** 폰 짧은 카드 배치(design-system.md)를 모달이라 모든 폭에 쓴다. */
 function TaskSummary({ task }: { task: DailyTaskWithState }) {
   const subtitle = [task.detail, task.contact?.label].filter(Boolean).join(" · ");
   const state = describeState(task);

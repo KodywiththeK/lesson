@@ -3,10 +3,7 @@ import Link from "next/link";
 import { getVisibleNavigation } from "@/components/layout/visible-navigation";
 import type { PermissionContext } from "@/domain/permissions";
 
-/**
- * 대시보드의 메뉴 바로가기. 역할이 볼 수 있는 메뉴만 보여 준다.
- * 폰(640px 미만)은 2칸 짧은 타일(아이콘+이름)이고, 설명은 스크린리더에만 남긴다.
- */
+/** 대시보드의 메뉴 바로가기. 역할이 볼 수 있는 메뉴만 보여 주고, 폰에서는 설명을 화면에서 숨긴다. */
 export function DashboardShortcuts({ permissionContext }: { permissionContext: PermissionContext }) {
   const shortcuts = getVisibleNavigation(permissionContext).filter((item) => item.href !== "/");
 
