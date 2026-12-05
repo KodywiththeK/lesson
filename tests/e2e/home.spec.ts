@@ -149,7 +149,7 @@ test("오늘 할 일은 업무별 칸에 건수만 보이고, 칸을 누르면 �
   await expect(tasks.getByRole("button", { name: "교재 입고 0건" })).toBeDisabled();
 });
 
-test("휴대폰 폭에서는 오늘 할 일 모달을 아래 시트로 열고 연락 버튼을 둔다", async ({ page }) => {
+test("휴대폰 폭에서는 오늘 할 일 모달을 아래 시트로 열고 연락 버튼을 둔다", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
 
@@ -157,6 +157,28 @@ test("휴대폰 폭에서는 오늘 할 일 모달을 아래 시트로 열고 �
   const sheet = page.getByRole("dialog", { name: "학부모 연락" });
   await expect(sheet).toHaveAttribute("data-vaul-drawer-direction", "bottom");
   await expect(sheet.getByRole("link", { name: /변경 시간 안내 전화/ })).toHaveAttribute("href", "tel:01077778888");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: testInfo.outputPath("today-tasks-parent-contact-375.png") });
+});
+
+test("바로가기는 폰에서 2칸 짧은 타일이고 설명은 640px 이상에서만 보인다", async ({ page }) => {
+  const description = "회차권 등록, 추가, 수정, 차감, 잔여 부족 상태를 관리합니다.";
+  await page.goto("/");
+  const links = page.getByRole("region", { name: "바로가기" }).getByRole("link");
+  for (const width of [375, 768]) {
+    await page.setViewportSize({ width, height: 812 });
+    const [first, second] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+    // 폰·태블릿 모두 한 줄에 두 개다.
+    expect(Math.abs(first!.y - second!.y)).toBeLessThanOrEqual(1);
+    const descriptionBox = await page.getByText(description).boundingBox();
+    if (width < 640) {
+      // sr-only: 화면에서는 1px로 숨고 스크린리더만 읽는다.
+      expect(descriptionBox!.width).toBeLessThanOrEqual(1);
+    } else {
+      expect(descriptionBox!.width).toBeGreaterThan(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
 });
 
 test("데스크톱 하위 메뉴는 클릭할 때 펼치고 현재 페이지 메뉴는 기본으로 열린다", async ({ page }) => {
