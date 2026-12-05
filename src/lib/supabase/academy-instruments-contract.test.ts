@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const sql = readFileSync(
-  path.join(process.cwd(), "supabase/migrations/20261202300000_academy_instruments.sql"),
+  path.join(process.cwd(), "supabase/migrations/20261205100000_academy_instruments.sql"),
   "utf8",
 ).toLocaleLowerCase();
 
@@ -22,7 +22,7 @@ function functionBody(name: string) {
   return sql.slice(start, sql.indexOf("$$;", start));
 }
 
-describe("악기 표 (20261202300000)", () => {
+describe("악기 표 (20261205100000)", () => {
   it("학원별 악기 표: 기존 글자 id를 그대로 쓰는 (학원, 악기 id) 기본키와 수업 형태·순서·보관 칸", () => {
     expect(sql).toContain("create table public.academy_instruments");
     expect(sql).toContain("academy_id uuid not null references public.academies(id) on delete cascade");

@@ -491,7 +491,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("학원레슨 레슨비를 바꾸면 고른 반영 시점을 함께 보낸다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano]));
+    const initial = createEdits(studentWith([piano]));
     const draft = initial.drafts["si-piano"];
     const edited = reduce(initial, {
       type: "updateInstrument",
@@ -505,7 +505,7 @@ describe("buildEnrollmentChanges", () => {
   });
 
   it("레슨비를 그대로 두면 반영 시점을 보내지 않는다", () => {
-    const initial = createEnrollmentEdits(studentWith([piano]));
+    const initial = createEdits(studentWith([piano]));
     const draft = initial.drafts["si-piano"];
     const edited = reduce(initial, {
       type: "updateInstrument",
