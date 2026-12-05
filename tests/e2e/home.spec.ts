@@ -445,8 +445,9 @@ test("회차권 표는 화면 폭에 따라 데스크톱 표·태블릿 행·모
       bodyColumns: getComputedStyle(element.querySelector("tbody")!).gridTemplateColumns.split(" ").length,
     }));
     expect(layout.tableDisplay).toBe(width >= 1024 ? "table" : "block");
+    // 회차권은 폰 짧은 카드(mobileLayout="compact")라 767px 이하에서 카드를 한 줄에 하나씩 둔다(design-system.md).
     if (width < 768) {
-      expect(layout.bodyColumns).toBe(width <= 480 ? 1 : 2);
+      expect(layout.bodyColumns).toBe(1);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const filterBox = await page.getByRole("tablist", { name: "회차권 상태" }).boundingBox();

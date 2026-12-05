@@ -55,6 +55,8 @@ type ListFilterSelectProps = {
   value: string;
   options: Array<string | ListFilterOption>;
   onChange: (value: string) => void;
+  /** 맨 앞 "전체" 선택지. 정렬처럼 늘 하나를 고르는 칸은 끈다. */
+  includeAll?: boolean;
 };
 
 export function ListFilterSelect({
@@ -62,6 +64,7 @@ export function ListFilterSelect({
   value,
   options,
   onChange,
+  includeAll = true,
 }: ListFilterSelectProps) {
   return (
     <Label className="grid gap-1 text-sm font-medium">
@@ -72,7 +75,7 @@ export function ListFilterSelect({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <NativeSelectOption value="">전체</NativeSelectOption>
+        {includeAll ? <NativeSelectOption value="">전체</NativeSelectOption> : null}
         {options.map((option) => {
           const normalizedOption =
             typeof option === "string" ? { value: option, label: option } : option;

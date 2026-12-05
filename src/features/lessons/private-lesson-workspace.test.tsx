@@ -236,11 +236,11 @@ describe("레슨원생 검색 및 선택 (명세 3.5)", () => {
 
     expect(within(dialog).getByText("잔여 회차: 바이올린 2회")).toBeInTheDocument();
     expect(within(dialog).getByText("최근 레슨: 2026-08-21 바이올린 예정")).toBeInTheDocument();
-    expect(within(dialog).getByText("8/21 (금) - 1/4")).toBeInTheDocument();
+    expect(within(dialog).getByText("8/21 (금) 18:00 - 1/4")).toBeInTheDocument();
     expect(within(dialog).queryByText("선택된 원생이 없습니다.")).toBeNull();
   });
 
-  it("복사는 `8/21 (금) - 1/4` 형태의 텍스트를 클립보드에 넣고, 초기화는 검색어와 선택을 비운다", async () => {
+  it("복사는 `8/21 (금) 18:00 - 1/4` 형태의 텍스트를 클립보드에 넣고, 초기화는 검색어와 선택을 비운다", async () => {
     const user = userEvent.setup();
     const success = vi.spyOn(toast, "success");
     const dialog = await openSearch(user);
@@ -252,7 +252,7 @@ describe("레슨원생 검색 및 선택 (명세 3.5)", () => {
     await user.click(within(dialog).getByRole("button", { name: "복사" }));
 
     await waitFor(() => expect(success).toHaveBeenCalledWith("레슨 일정을 복사했습니다."));
-    expect(await navigator.clipboard.readText()).toBe("8/21 (금) - 1/4");
+    expect(await navigator.clipboard.readText()).toBe("8/21 (금) 18:00 - 1/4");
     expect(within(dialog).getByRole("button", { name: "복사" })).toHaveAttribute("data-variant", "success");
 
     await user.click(within(dialog).getByRole("button", { name: "초기화" }));

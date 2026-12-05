@@ -122,7 +122,11 @@ export type LessonTicketListFilters = {
   status?: LessonTicketStatus;
   group?: "active" | "completed";
   activeStatus?: "normal" | "low-remaining";
+  /** 기본은 이름(가나다)순. 등록일 순은 같은 날이면 이름순으로 고정한다. */
+  sort?: LessonTicketListSort;
 };
+
+export type LessonTicketListSort = "name" | "registered-desc" | "registered-asc";
 
 export type BuildLessonTicketListOptions = LessonTicketStatusOptions & {
   academyId: string;
@@ -195,10 +199,14 @@ export function buildLessonTicketList(
       ...summarizeLessonTicketStatus(ticket, options),
     }))
     .filter((ticket) => matchesLessonTicketFilters(ticket, options.filters));
+  const sort = options.filters?.sort;
+  const sortByRegisteredAt = sort === "registered-desc" || sort === "registered-asc";
 
   return buildListView(rows, {
     getName: (ticket) => ticket.studentName,
     getTieBreaker: toLessonTicketTieBreaker,
+    getSortValue: sortByRegisteredAt ? (ticket) => ticket.registeredAt : undefined,
+    sortDirection: sort === "registered-desc" ? "desc" : "asc",
     search: options.search,
     searchFields: [
       (ticket) => ticket.studentName,

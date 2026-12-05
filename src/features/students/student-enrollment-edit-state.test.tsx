@@ -469,6 +469,32 @@ describe("buildEnrollmentChanges", () => {
     expect(change).not.toHaveProperty("effectiveFrom");
   });
 
+  it("학원레슨 레슨비를 바꾸면 고른 반영 시점을 함께 보낸다", () => {
+    const initial = createEnrollmentEdits(studentWith([piano]));
+    const draft = initial.drafts["si-piano"];
+    const edited = reduce(initial, {
+      type: "updateInstrument",
+      studentInstrumentId: "si-piano",
+      draft: { ...draft, fee: { ...draft.fee, lessonFee: 160000 }, feeAppliesFrom: "this-month" },
+    });
+
+    expect(build(initial, edited)).toEqual([
+      expect.objectContaining({ action: "update", studentInstrumentId: "si-piano", lessonFee: 160000, feeAppliesFrom: "this-month" }),
+    ]);
+  });
+
+  it("레슨비를 그대로 두면 반영 시점을 보내지 않는다", () => {
+    const initial = createEnrollmentEdits(studentWith([piano]));
+    const draft = initial.drafts["si-piano"];
+    const edited = reduce(initial, {
+      type: "updateInstrument",
+      studentInstrumentId: "si-piano",
+      draft: { ...draft, fee: { ...draft.fee, progress: "체르니30" }, feeAppliesFrom: "this-month" },
+    });
+
+    expect(build(initial, edited)[0]).not.toHaveProperty("feeAppliesFrom");
+  });
+
   it("바꾼 것이 없으면 변경도 없다", () => {
     const initial = createEnrollmentEdits(studentWith([piano, violin]));
 

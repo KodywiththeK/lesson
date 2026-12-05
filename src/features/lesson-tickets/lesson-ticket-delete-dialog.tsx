@@ -13,7 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RadioCardOption } from "@/components/shared/radio-card-option";
+import { RadioGroup } from "@/components/ui/radio-group";
 import type { LessonTicketListRow } from "@/domain/lesson-ticket";
 import { formatLessonTicketRefundPolicy } from "@/domain/lesson-ticket-refund";
 import type { DeleteLessonTicketMode, LessonTicketRefundPreview } from "@/lib/api/lesson-tickets";
@@ -103,7 +104,7 @@ function LessonTicketDeleteContent({
           value={mode}
           onValueChange={(value) => setMode(value as DeleteLessonTicketMode)}
         >
-          <DeleteModeOption
+          <RadioCardOption
             value="refund"
             label="환불 처리"
             description={
@@ -114,7 +115,7 @@ function LessonTicketDeleteContent({
             checked={mode === "refund"}
             disabled={!canRefund}
           />
-          <DeleteModeOption
+          <RadioCardOption
             value="mistake"
             label="취소(잘못 등록)"
             description={
@@ -143,33 +144,6 @@ function LessonTicketDeleteContent({
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
-  );
-}
-
-function DeleteModeOption({
-  value,
-  label,
-  description,
-  checked,
-  disabled = false,
-}: {
-  value: DeleteLessonTicketMode;
-  label: string;
-  description: string;
-  checked: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <label
-      data-state={checked ? "checked" : "unchecked"}
-      className="flex items-start gap-3 rounded-lg border border-border p-3 has-[:disabled]:opacity-60 data-[state=checked]:border-primary data-[state=checked]:bg-accent"
-    >
-      <RadioGroupItem value={value} disabled={disabled} className="mt-1" />
-      <span className="grid gap-1">
-        <span className="text-sm font-medium">{label}</span>
-        <span className="text-sm text-muted-foreground">{description}</span>
-      </span>
-    </label>
   );
 }
 

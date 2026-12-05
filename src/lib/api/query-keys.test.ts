@@ -163,6 +163,7 @@ describe("queryKeys", () => {
         status: "low-remaining",
         group: "active",
         activeStatus: "normal",
+        sort: "registered-desc",
         page: "2",
         pageSize: "10",
       }),
@@ -176,6 +177,7 @@ describe("queryKeys", () => {
       "low-remaining",
       "active",
       "normal",
+      "registered-desc",
       "2",
       "10",
     ]);

@@ -448,6 +448,21 @@ describe("buildLessonTicketList", () => {
       });
     }
 
+    it("등록일 최신순·오래된순으로 정렬할 수 있고 기본은 이름순이다", () => {
+      const tickets = [
+        createTicket({ ticketId: "a", studentName: "가나", registeredAt: "2026-08-10" }),
+        createTicket({ ticketId: "b", studentName: "다라", registeredAt: "2026-08-20" }),
+        createTicket({ ticketId: "c", studentName: "마바", registeredAt: "2026-08-01" }),
+      ];
+      const ids = (sort?: "name" | "registered-desc" | "registered-asc") =>
+        buildLessonTicketList(tickets, { ...listOptions, filters: { sort } }).items.map((row) => row.ticketId);
+
+      expect(ids()).toEqual(["a", "b", "c"]);
+      expect(ids("name")).toEqual(["a", "b", "c"]);
+      expect(ids("registered-desc")).toEqual(["b", "a", "c"]);
+      expect(ids("registered-asc")).toEqual(["c", "a", "b"]);
+    });
+
     it("기본은 10개씩 나누고 총 건수와 페이지 정보를 함께 준다", () => {
       const tickets = createNumberedTickets(25);
 
