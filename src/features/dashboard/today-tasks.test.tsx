@@ -330,6 +330,40 @@ describe("TodayTasks 모달", () => {
     );
   });
 
+  it("금액은 상세 줄에 섞지 않고 따로 두며, 처리 버튼은 카드의 버튼 줄에 둔다", async () => {
+    renderTasks();
+    const { dialog } = await openGroup(/돈 챙길 일/);
+
+    expect(within(dialog).getByText("150,000원")).toBeInTheDocument();
+    const actions = within(dialog).getByRole("group", { name: "단율 피아노 11월 수강료 입금 확인 처리" });
+    expect(within(actions).getByRole("button", { name: "입금 확인" })).toBeInTheDocument();
+    expect(within(actions).getByRole("link", { name: "수강료 화면으로" })).toBeInTheDocument();
+  });
+
+  it("학부모 연락 카드는 상세·연락처를 보조 줄에 두고 버튼을 순서 그대로 모두 둔다", async () => {
+    renderTasks();
+    const { dialog } = await openGroup(/학부모 연락/);
+
+    expect(within(dialog).getByText(/· 어머니 010-1234-5678$/)).toBeInTheDocument();
+    const actions = within(dialog).getByRole("group", { name: "유나 학부모님께 변경 시간 안내 처리" });
+    expect(within(actions).getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? link.textContent)).toEqual([
+      "유나 학부모님께 변경 시간 안내 전화",
+      "유나 학부모님께 변경 시간 안내 문자",
+      "레슨표에서 보기",
+    ]);
+    expect(within(actions).getAllByRole("button").map((button) => button.textContent)).toEqual(["답변 대기로", "완료"]);
+  });
+
+  it("답변 대기 카드는 누가·언제 옮겼는지를 상세와 따로 작은 줄에 둔다", async () => {
+    renderTasks({
+      states: [{ taskKey: "lesson-change:audit-1", state: "waiting_reply", updatedByName: "데스크", updatedAt: "2026-11-19T01:00:00Z" }],
+    });
+    const { dialog } = await openGroup(/답변 대기 1건/);
+
+    const stateLine = within(dialog).getByText(/^데스크 · /);
+    expect(stateLine).not.toHaveTextContent("어머니");
+  });
+
   it("휴대폰 폭에서는 같은 목록을 아래에서 올라오는 시트로 연다", async () => {
     isMobile = true;
     renderTasks();
