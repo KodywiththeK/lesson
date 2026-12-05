@@ -479,3 +479,11 @@ pnpm supabase db push --db-url "$POSTGRES_URL_NON_POOLING"
 - 적용 전: `public.academy_instruments` 표와 RPC 4개가 운영에 없음을 확인. 이 migration은 새 표·새 함수만 만들어 기존 함수 재정의가 없다.
 - 방법: `db push --dry-run`(대상 이 파일 1개) → `--yes`. 오류 없음.
 - 적용 후: history 마지막 `20261205100000`, 학원 2곳 모두 기본 악기 4개씩(8행), RLS 켜짐, RPC 4개 존재.
+
+## 2026-12-06 가입 요청 알림 데스크·메일 설정 (`20261205200000`)
+
+사용자 요청으로 운영 DB에 적용했다(PR #16). 3단계 검수(정리 패스·코드 리뷰·`/release-review 16`)를 마친 뒤 적용했다.
+
+- 적용 전: 재정의 대상 `get_my_notification_preferences`·`list_notification_recipients`(기준 `20261130000200`)·`set_my_notification_preferences`(기준 `20261128000000`)의 운영 본문 md5가 기준 정의와 같음(각 `e2ac0516…`, `982ef1e8…`, `313eb31e…`).
+- 방법: `db push --dry-run`(대상 이 파일 1개) → `--yes`. 파일 안 `begin;`…`commit;`(CLI v3는 감싸지 않음).
+- 적용 후: history 마지막 `20261205200000`, `notification_preferences.email_join_request` 칸 있음(켠 사람 0명), 저장 함수 인자 10개(마지막 `p_email_join_request`), 받는 사람 목록에 새 칸·`authenticated` 실행 불가·`service_role` 실행 가능, 설정 읽기는 `authenticated`만.
