@@ -15,12 +15,18 @@
 - 구현 전 관련 문서(`docs/harness/`, `docs/product/`, `docs/engineering/`)와 기존 코드를 먼저 읽는다.
 - 제품 정책, 민감 권한, 급여/결제 해석, 스키마 영향, 파괴적 데이터 작업, 기술스택 변경, UX 의사결정은 추측하지 말고 사용자에게 질문한다.
 - 제품 코드는 TDD를 따른다. 실패하는 테스트를 먼저 작성하고, 의도한 이유로 실패하는지 확인한 뒤 최소 구현, 리팩터링, 검증을 진행한다.
-- 모든 작업은 `발견 -> 계획 -> Red -> Green -> Refactor -> Verify -> Consolidate -> Evidence` 흐름을 통과한다.
+- 모든 작업은 `발견 -> 계획 -> Red -> Green -> Refactor -> Verify -> Consolidate -> 정리 패스 -> 코드 리뷰 -> Evidence` 흐름을 통과한다.
+- **3단계 검수는 필수다** (2026-12-05 Kody). 작은 수정이라도 건너뛰지 않는다. 절차는 `docs/harness/agent-loop.md`.
+  1. **정리 패스**(`/simplify`, 매 작업): 이번 diff를 재사용·단순화·효율·근본 수정 네 관점으로 다시 보고, 동작을 바꾸지 않는 정리는 바로 반영한다.
+  2. **코드 리뷰**(`/code-review`, 매 작업, 정리 뒤): 정확성 버그를 찾는다. 찾은 문제는 고치고 회귀 테스트를 더한 뒤 다시 검증한다. 고치지 않은 것은 이유를 남긴다.
+  3. **배포 전 검토**(`/release-review`, `.claude/skills/release-review/SKILL.md`): `main` 병합이 곧 운영 배포다. Kody가 병합하는 PR은 병합 전에, 자동 병합된 변경은 주 1회 모아서 영역별 읽기 전용 검토를 돌리고 처리 범위를 Kody에게 묻는다.
+- 에이전트·도구가 낸 지적은 책임자가 코드를 직접 열어 다시 확인한 뒤 고치거나 보고한다. 에이전트 말만 믿고 고치거나 보고하지 않는다.
+- 최종 보고와 evidence에는 검수 결과를 **찾은 것 · 고친 것 · 남긴 것(이유)**으로 적는다.
 - 검증 증거와 코드/테스트 품질 정리까지 끝나야 완료로 본다.
 - 계획과 evidence에는 `가독성`, `예측 가능성`, `응집도`, `결합도`, `simplify 결과`를 반드시 명시한다.
 - 커밋과 push는 사용자가 명시적으로 요청할 때만 수행한다.
 - 사용자가 커밋을 요청하면 별도 지시가 없어도 변경 범위와 요구사항·누락·엣지케이스·사이드이펙트·권한·반응형·테스트를 최종 검토하고, 코드 simplify와 필요한 수정을 마친 후 커밋한다. 이 절차는 `docs/harness/git-workflow.md`와 `docs/engineering/code-quality.md`를 따른다.
-- 커밋 전에는 `.agents/skills/simplify/SKILL.md`를 읽어 적용한다. 사용 가능한 경우 역할별 에이전트에 독립적으로 나누어 병렬 수행한다. 책임자는 발견 사항을 직접 확인·통합하고 적절한 검증을 다시 실행한다. 에이전트를 사용할 수 없으면 같은 관점으로 직접 검토하고 사유를 evidence에 남긴다.
+- 커밋 전에는 `.agents/skills/simplify/SKILL.md`를 읽어 적용하고, 이어서 코드 리뷰(`docs/engineering/code-quality.md` '정확성 코드 리뷰')를 한다. 사용 가능한 경우 역할별 에이전트에 독립적으로 나누어 병렬 수행한다. 책임자는 발견 사항을 직접 확인·통합하고 적절한 검증을 다시 실행한다. 에이전트를 사용할 수 없으면 같은 관점으로 직접 검토하고 사유를 evidence에 남긴다.
 
 ## 코드 품질 SSOT
 
@@ -74,7 +80,7 @@
 
 ## Git 규칙
 
-- 기본 브랜치는 `main`이다.
+- 기본 브랜치는 `main`이고 **`main` 병합 = 운영(madimadi.site) 배포**다. 작업은 브랜치에서 하고 PR로 병합한다. DB migration이 든 PR은 운영 적용 뒤 병합한다.
 - remote는 `git@github.com:KodywiththeK/lesson.git`을 `origin`으로 사용한다.
 - 커밋 메시지는 `type(scope): summary` 형식을 따른다.
 - 허용 type은 `docs`, `test`, `feat`, `fix`, `refactor`, `chore`, `build`, `ci`다.

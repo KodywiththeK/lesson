@@ -46,7 +46,7 @@ Critical은 완료 전 수정한다. Warning은 가능하면 수정하고, 남�
 
 ## 완료 규칙
 
-품질 정리가 완료되었거나 적용 불가 사유가 명시되지 않으면 작업은 완료가 아니다.
+품질 정리와 정리 패스(simplify), 정확성 코드 리뷰가 끝났거나 적용 불가 사유가 명시되지 않으면 작업은 완료가 아니다. 두 검수의 결과는 **찾은 것 · 고친 것 · 남긴 것(이유)**으로 evidence와 최종 보고에 남긴다.
 
 완료 전 마지막으로 `docs/engineering/code-quality.md`의 기준을 다시 열어 다음 항목을 evidence에 남긴다.
 
@@ -55,3 +55,4 @@ Critical은 완료 전 수정한다. Warning은 가능하면 수정하고, 남�
 - 응집도: navigation SSOT, page wrapper, feature-owned mutation/state 배치
 - 결합도: AppShell이 feature dialog/mutation을 직접 알지 않는지
 - simplify 결과: 제거한 중복, 남긴 중복의 이유, 재실행한 테스트
+- 코드 리뷰 결과: 찾은 버그, 고친 것(회귀 테스트 이름), 남긴 것과 이유

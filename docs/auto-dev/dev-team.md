@@ -18,6 +18,7 @@
 | 보고 | Slack `#p-madimadi` 스레드(멘션 없음) + HTML 보고서(`~/wyd/_runner/reports/madi-dev/날짜.html`, 러너가 스레드에 올림). 제목은 `마디마디 PR #번호 · 조각 제목 · 월-일`. 18:47 브리핑에 한 줄 |
 | 무엇부터 | 급한 것 → 토대 → OK된 기능 → 다음 설계안 → 다듬기·최적화 (아래 '고르는 법') |
 | 계획 | 일요일 회고에 '마디마디 다음 주 7건'. Kody가 스레드에서 고치고, 답이 없으면 그대로 간다 |
+| 주간 배포 검토 | 일요일 회고 때 지난 검토 이후 자동 병합된 `main` 변경을 `/release-review`(읽기 전용)로 모아 본다. 결과는 '병합 전 꼭(이미 배포됨 → 바로 고칠 것) / 고치길 추천 / 나중에'로 보고하고 처리 범위는 Kody가 정한다. 기록 `docs/harness/release-review-log.md` |
 | 막히면 | PR을 열지 않는다. 커밋은 브랜치로 남기고(`WIP:`) 스레드에 이유를 쓴다. 다음 새벽에 이어서 한다 |
 
 ## 데이터 원칙 (마디마디만의 규칙)
@@ -103,7 +104,7 @@ privacy  terms  consultation  platform-admin/src/features/auth
 ## 매일 하는 순서
 
 1. 고르고 범위를 3줄로 적는다(무엇을, 왜, 어디까지).
-2. 레포 `AGENTS.md` 흐름을 따른다: 발견 → 계획 → Red → Green → Refactor → Verify → Consolidate → Evidence. **커밋 전 `simplify` 스킬 필수**, 그 뒤 `pnpm verify` 통과.
+2. 레포 `AGENTS.md` 흐름을 따른다: 발견 → 계획 → Red → Green → Refactor → Verify → Consolidate → 정리 패스 → 코드 리뷰 → Evidence. **커밋 전 `simplify` 스킬과 `/code-review` 필수**(코드 리뷰가 찾은 버그는 회귀 테스트와 함께 고친다), 그 뒤 `pnpm verify` 통과.
 3. 화면이 바뀌면 `SHOTS_LABEL=before pnpm screenshots`(main)와 `SHOTS_LABEL=after pnpm screenshots`(브랜치)로 폰(375)·태블릿(768)·PC(1280) 전후 스크린샷을 찍어 직접 본다. 화면이 **안 바뀌어야 하는** 코드 정리(T2 등)는 `pnpm screenshots:baseline`(main) → `pnpm screenshots:compare`(브랜치)로 차이 0개를 증거로 남긴다(바뀐 화면은 `.auto-dev-tmp/compare/changed.txt`). 화면이 넓게 바뀌면 `pnpm test:e2e`도 돌린다.
 4. 제품팀장이 diff를 읽는다: 금지 영역, 돈·출결 함수 본문이 그대로인지, 테스트, 디자인 원칙, 데이터 원칙.
 5. 보고서를 레포 `docs/auto-dev/날짜.md`에 쓰고 같은 브랜치에 커밋한다. 이 보고서가 evidence를 겸한다(`가독성`·`예측 가능성`·`응집도`·`결합도`·`simplify 결과` 칸 포함). 같은 내용을 HTML 한 장으로 만든다.
@@ -128,7 +129,8 @@ privacy  terms  consultation  platform-admin/src/features/auth
 | 왜 | backlog 번호, 직원이 겪던 불편 |
 | 무엇을 어떻게 | 바뀐 화면과 코드의 핵심. 파일 목록은 짧게 |
 | 전후 | 폰·태블릿·PC 스크린샷(데모 데이터), 성능이면 숫자 |
-| 검증 | 먼저 쓴 실패 테스트, `simplify`가 고친 것, `pnpm verify`·`test:e2e` 결과, 직접 본 화면 |
+| 검증 | 먼저 쓴 실패 테스트, `pnpm verify`·`test:e2e` 결과, 직접 본 화면 |
+| 검수 | 정리 패스·코드 리뷰 각각 찾은 것 · 고친 것 · 남긴 것(이유) |
 | 품질 | 가독성 · 예측 가능성 · 응집도 · 결합도 각 한 줄 |
 | Kody가 확인할 것 | 미리보기에서 열 주소, 눌러 볼 순서, 체크박스 3~5개 |
 | 위험과 되돌리기 | 영향 범위(어느 역할의 어느 화면), 되돌리는 법 |
