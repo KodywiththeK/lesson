@@ -460,3 +460,13 @@ pnpm supabase db push --db-url "$POSTGRES_URL_NON_POOLING"
 - direct fallback용: 유효한 `POSTGRES_URL_NON_POOLING`.
 - 운영 안전용: migration 적용 대상이 production인지 staging인지 명시.
 - 파괴적 변경용: 삭제 대상 데이터의 백업/이관 여부에 대한 명시 결정.
+
+## 2026-12-05 레슨비 반영 시점 (`20261204000000`)
+
+사용자 요청으로 운영 DB에 적용했다(PR #15).
+
+- 적용 전: 운영 `public.update_student_with_contacts` 본문 md5 `2e791dd6b3a90443886384b82a71722b`가 기준 정의(`20261030020933`)와 같음을 확인.
+- 방법: `npx -y supabase@3.1.0 db push --remote=<ref> --dry-run`(대상이 이 파일 1개뿐) → `--yes`. 오류 없음.
+- 적용 후: 원격 history 마지막 `20261204000000`, 새 `update_student_with_contacts` 본문 md5 `8f806af0b98e487fb9f6e30dda06d85a`가 파일과 같음, `private.apply_student_fee_to_current_month(p_academy_id, p_student_id, p_student_instrument_id)` 존재·`authenticated` 실행 권한 없음.
+- 토큰 메모: 프로젝트 범위 토큰은 Project settings 읽기, Database·Migrations 읽기·쓰기, **Connection pooling 읽기**가 필요하다. 마지막이 없으면 IPv6가 안 되는 네트워크에서 `DbConfigIpv6Error`로 막힌다.
+- 로컬 시나리오와 테스트 결과는 `docs/harness/evidence/2026-12-04-feedback-tickets-fee-copy.md`.
