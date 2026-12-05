@@ -112,6 +112,7 @@ argument-hint: <PR 번호> | weekly
 
 ## 5. 처리 뒤
 
-- 고친 것은 매 작업 흐름(Red → 수정 → `/simplify` → `/code-review` → `pnpm verify`, 영향 있으면 `pnpm test:e2e`)을 그대로 따른다.
+- 고친 것은 매 작업 흐름(Red → 수정 → `/simplify` → `/code-review` → `pnpm verify`, 영향 있으면 `pnpm test:e2e`)을 그대로 따른다. 수정분 코드 리뷰가 같은 구조에서 되풀이해 지적을 내면 덧대지 말고 근본 원인을 다시 정한다(`agent-loop.md` 'Code Review').
+- DB migration을 고쳤으면 F의 dry-run·md5 확인을 적용 직전에 한 번 더 한다.
 - `docs/harness/release-review-log.md`에 한 줄 남긴다: 날짜, 모드(PR 번호·주간), 범위(커밋), 결과 건수(꼭·추천·나중·제외), 처리한 것, 마지막 검토 커밋.
 - 남긴 것은 `dev-backlog.md`나 `open-questions.md`로 옮긴다.
