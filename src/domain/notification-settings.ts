@@ -41,7 +41,7 @@ export const NOTIFICATION_SETTING_ITEMS: NotificationSettingItem[] = [
     key: "emailJoinRequest",
     channel: "email",
     label: "직원 가입 요청 메일",
-    description: "선생님·데스크가 가입을 요청하면 메일로도 알려 드립니다. 승인은 원장만 할 수 있습니다.",
+    description: "선생님·데스크가 가입을 요청하면 아침 브리핑 메일과 같은 주소로도 알려 드립니다. 승인은 원장만 할 수 있습니다.",
     roles: ["owner", "desk"],
   },
   {

@@ -1,6 +1,9 @@
 -- 가입 요청 알림을 데스크도 받고, 알림 설정에서 메일로도 받을 수 있게 한다(2026-12-05 원장 요청).
 -- 승인은 지금처럼 원장만 한다. 누가 받을지는 앱(`notification-settings.ts`)의 역할 목록이 정하고, DB는 설정 칸만 더한다.
--- 가입 요청 메일은 처음에는 꺼져 있다(설정에서 켠다).
+-- 가입 요청 메일은 처음에는 꺼져 있다(설정에서 켠다). 재시도 중복은 앱이 메일 서비스 중복 방지 키로 막는다.
+
+-- CLI v3는 파일을 트랜잭션으로 감싸지 않아, 함수를 지우고 다시 만드는 중간에 실패하면 함수가 없는 채로 남지 않게 직접 감싼다.
+begin;
 
 alter table public.notification_preferences
   add column email_join_request boolean not null default false;
@@ -166,5 +169,7 @@ end;
 $$;
 revoke all on function public.set_my_notification_preferences(uuid, boolean, boolean, boolean, boolean, boolean, boolean, time, time, boolean) from public, anon;
 grant execute on function public.set_my_notification_preferences(uuid, boolean, boolean, boolean, boolean, boolean, boolean, time, time, boolean) to authenticated;
+
+commit;
 
 notify pgrst, 'reload schema';

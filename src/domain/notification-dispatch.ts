@@ -100,7 +100,7 @@ export function buildJoinRequestEmail(
 ) {
   const name = event.payload.applicantName;
   const { body, url } = joinRequestCopy(name, role);
-  const link = appBaseUrl ? new URL(url, appBaseUrl).toString() : null;
+  const link = toAbsoluteLink(url, appBaseUrl);
 
   return {
     subject: `[마디마디] ${name} 님이 직원 가입을 요청했습니다`,
@@ -116,6 +116,16 @@ function joinRequestCopy(applicantName: string, role: AcademyRole) {
     body: `${applicantName} 님이 가입을 요청했습니다. ${isOwner ? "승인해 주세요." : "원장님께 승인을 요청해 주세요."}`,
     url: isOwner ? "/settings/members" : "/",
   };
+}
+
+/** 기준 주소가 없거나 형식이 틀리면(예: 프로토콜 없음) 링크 없이 보낸다. */
+function toAbsoluteLink(path: string, appBaseUrl: string | null) {
+  if (!appBaseUrl) return null;
+  try {
+    return new URL(path, appBaseUrl).toString();
+  } catch {
+    return null;
+  }
 }
 
 function escapeHtml(value: string) {

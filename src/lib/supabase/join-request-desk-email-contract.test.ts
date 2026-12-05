@@ -8,6 +8,12 @@ const sql = readFileSync(
 ).toLocaleLowerCase();
 
 describe("가입 요청 메일 설정 (20261205200000)", () => {
+  it("함수를 지우고 다시 만드는 중간 실패가 남지 않게 한 트랜잭션으로 감싼다", () => {
+    expect(sql).toContain("begin;");
+    expect(sql).toContain("commit;");
+    expect(sql).not.toContain("emailed_at");
+  });
+
   it("설정 칸은 처음에 꺼져 있고 읽기·받는 사람 목록이 같은 기본값을 쓴다", () => {
     expect(sql).toContain("add column email_join_request boolean not null default false");
     expect(sql.match(/coalesce\(preference\.email_join_request, false\)/g)).toHaveLength(2);
