@@ -5,6 +5,7 @@ import { isAuthorizedCronRequest } from "@/lib/notifications/cron-auth";
 import { dispatchNotificationOutbox } from "@/lib/notifications/dispatch-outbox";
 import { createNotify, createReceiptStore, flushDeferredReceipts } from "@/lib/notifications/notify";
 import { fetchNotificationRecipients } from "@/lib/notifications/recipients";
+import { createResendMailer } from "@/lib/notifications/resend-mailer";
 import { createWebPushSender } from "@/lib/notifications/web-push-sender";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/service-role";
 
@@ -49,6 +50,8 @@ export async function POST(request: Request) {
     listRecipients: (academyId) => fetchNotificationRecipients(client, academyId),
     notify: createNotify({ store: receipts, deliver }),
     today: getFinanceToday,
+    sendEmail: createResendMailer(),
+    appBaseUrl: process.env.APP_BASE_URL ?? null,
     complete: async (id, error) => {
       await client.rpc("complete_notification_outbox", { p_id: id, p_error: error });
     },

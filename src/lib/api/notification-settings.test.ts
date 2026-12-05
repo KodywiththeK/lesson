@@ -27,6 +27,7 @@ describe("알림 설정 API", () => {
       {
         email: "owner@example.com",
         morning_email: true,
+        email_join_request: true,
         push_lesson_change: false,
         push_consultation: true,
         push_join_request: true,
@@ -42,6 +43,7 @@ describe("알림 설정 API", () => {
       email: "owner@example.com",
       preferences: {
         morningEmail: true,
+        emailJoinRequest: true,
         pushLessonChange: false,
         pushConsultation: true,
         pushJoinRequest: true,
@@ -53,13 +55,14 @@ describe("알림 설정 API", () => {
     expect(calls[0]).toEqual({ name: "get_my_notification_preferences", args: { p_academy_id: "academy-1" } });
   });
 
-  it("설정 저장은 다섯 항목과 방해 금지를 함께 보낸다", async () => {
+  it("설정 저장은 여섯 항목과 방해 금지를 함께 보낸다", async () => {
     const { client, calls } = createClient(null);
 
     await saveMyNotificationPreferences(client, {
       academyId: "academy-1",
       preferences: {
         morningEmail: false,
+        emailJoinRequest: true,
         pushLessonChange: true,
         pushConsultation: true,
         pushJoinRequest: false,
@@ -80,6 +83,7 @@ describe("알림 설정 API", () => {
         p_quiet_hours_enabled: false,
         p_quiet_start: "23:00",
         p_quiet_end: "07:00",
+        p_email_join_request: true,
       },
     });
   });

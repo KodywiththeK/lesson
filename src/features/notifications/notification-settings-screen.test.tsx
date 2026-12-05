@@ -89,12 +89,13 @@ function renderScreen({
 }
 
 describe("NotificationSettingsScreen", () => {
-  it("원장은 아침 메일(받는 주소 표시)과 푸시 네 가지를 켜고 끌 수 있다", async () => {
+  it("원장은 메일 두 가지(받는 주소는 아침 메일에만 표시)와 푸시 네 가지를 켜고 끌 수 있다", async () => {
     renderScreen();
 
     const items = await screen.findByRole("region", { name: "받을 알림" });
     expect((await within(items).findAllByRole("switch")).map((item) => item.getAttribute("aria-label"))).toEqual([
       "아침 브리핑 메일",
+      "직원 가입 요청 메일",
       "레슨 변경(오늘·내일)",
       "신규 상담 접수",
       "직원 가입 요청",

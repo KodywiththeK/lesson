@@ -2,6 +2,7 @@ import type { AcademyRole } from "./permissions";
 
 export type NotificationPreferences = {
   morningEmail: boolean;
+  emailJoinRequest: boolean;
   pushLessonChange: boolean;
   pushConsultation: boolean;
   pushJoinRequest: boolean;
@@ -20,6 +21,7 @@ export type NotificationSettingItem = {
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   morningEmail: true,
+  emailJoinRequest: false,
   pushLessonChange: true,
   pushConsultation: true,
   pushJoinRequest: true,
@@ -33,6 +35,13 @@ export const NOTIFICATION_SETTING_ITEMS: NotificationSettingItem[] = [
     channel: "email",
     label: "아침 브리핑 메일",
     description: "매일 오전 8시에 오늘 레슨과 챙길 일을 메일로 받습니다.",
+    roles: ["owner", "desk"],
+  },
+  {
+    key: "emailJoinRequest",
+    channel: "email",
+    label: "직원 가입 요청 메일",
+    description: "선생님·데스크가 가입을 요청하면 메일로도 알려 드립니다. 승인은 원장만 할 수 있습니다.",
     roles: ["owner", "desk"],
   },
   {
@@ -53,8 +62,8 @@ export const NOTIFICATION_SETTING_ITEMS: NotificationSettingItem[] = [
     key: "pushJoinRequest",
     channel: "push",
     label: "직원 가입 요청",
-    description: "선생님·데스크가 가입을 요청하면 승인할 수 있게 알려 드립니다.",
-    roles: ["owner"],
+    description: "선생님·데스크가 가입을 요청하면 알려 드립니다. 승인은 원장만 할 수 있습니다.",
+    roles: ["owner", "desk"],
   },
   {
     key: "pushMorningBrief",

@@ -35,7 +35,7 @@ describe("dispatchNotificationOutbox", () => {
   it("가져온 사건마다 받을 사람에게 보내고 완료를 기록한다(학원별 받는 사람은 한 번만 조회)", async () => {
     const deps = dependencies();
 
-    await expect(dispatchNotificationOutbox(deps)).resolves.toEqual({ processed: 2, failed: 0 });
+    await expect(dispatchNotificationOutbox(deps)).resolves.toMatchObject({ processed: 2, failed: 0 });
 
     expect(deps.listRecipients).toHaveBeenCalledTimes(1);
     expect(deps.notify).toHaveBeenNthCalledWith(1, {
@@ -48,12 +48,20 @@ describe("dispatchNotificationOutbox", () => {
       ],
       message: expect.objectContaining({ title: "신규 상담 접수" }),
     });
-    expect(deps.notify).toHaveBeenNthCalledWith(2, {
+    // 가입 요청은 원장(승인 화면)과 데스크(원장에게 전달 안내)에게 다른 문구로 보낸다.
+    expect(deps.notify).toHaveBeenCalledWith({
       academyId: "academy-1",
       kind: "join_request",
       sourceKey: "outbox:outbox-2",
       recipients: [expect.objectContaining({ userId: "owner", quietHours: DEFAULT_QUIET_HOURS })],
-      message: expect.objectContaining({ title: "직원 가입 요청" }),
+      message: expect.objectContaining({ title: "직원 가입 요청", url: "/settings/members" }),
+    });
+    expect(deps.notify).toHaveBeenCalledWith({
+      academyId: "academy-1",
+      kind: "join_request",
+      sourceKey: "outbox:outbox-2",
+      recipients: [expect.objectContaining({ userId: "desk" })],
+      message: expect.objectContaining({ title: "직원 가입 요청", body: expect.stringContaining("원장님께 승인을 요청해 주세요") }),
     });
     expect(deps.complete).toHaveBeenCalledWith("outbox-1", null);
     expect(deps.complete).toHaveBeenCalledWith("outbox-2", null);
@@ -67,7 +75,7 @@ describe("dispatchNotificationOutbox", () => {
         .mockResolvedValueOnce({ devices: 1, sent: 1, expired: 0, failed: 0, errors: [] }),
     });
 
-    await expect(dispatchNotificationOutbox(deps)).resolves.toEqual({ processed: 2, failed: 1 });
+    await expect(dispatchNotificationOutbox(deps)).resolves.toMatchObject({ processed: 2, failed: 1 });
     expect(deps.complete).toHaveBeenCalledWith("outbox-1", "push service down");
     expect(deps.complete).toHaveBeenCalledWith("outbox-2", null);
   });
@@ -82,5 +90,29 @@ describe("isAuthorizedCronRequest", () => {
     expect(isAuthorizedCronRequest(request("Bearer wrong"), "secret")).toBe(false);
     expect(isAuthorizedCronRequest(request(), "secret")).toBe(false);
     expect(isAuthorizedCronRequest(request("Bearer "), undefined)).toBe(false);
+  });
+
+  it("가입 요청 메일을 켠 사람에게만 메일을 보내고, 메일이 실패해도 사건은 완료로 둔다(푸시가 다시 가지 않게)", async () => {
+    const sendEmail = vi.fn(async () => ({ id: "mail-1" }));
+    const deps = dependencies({
+      claim: vi.fn(async () => [joinRow]),
+      listRecipients: vi.fn(async () => [
+        { userId: "owner", role: "owner" as const, teacherId: null, email: "o@example.com", preferences: { ...DEFAULT_NOTIFICATION_PREFERENCES, emailJoinRequest: true }, quietHours: DEFAULT_QUIET_HOURS },
+        { userId: "desk", role: "desk" as const, teacherId: null, email: "d@example.com", preferences: DEFAULT_NOTIFICATION_PREFERENCES, quietHours: DEFAULT_QUIET_HOURS },
+      ]),
+      sendEmail,
+    });
+
+    await expect(dispatchNotificationOutbox(deps)).resolves.toMatchObject({ processed: 1, failed: 0, emails: 1 });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: "o@example.com", subject: "[마디마디] 홍길동 님이 직원 가입을 요청했습니다" }));
+
+    const failing = dependencies({
+      claim: vi.fn(async () => [joinRow]),
+      listRecipients: deps.listRecipients,
+      sendEmail: vi.fn(async () => { throw new Error("메일 서버 오류"); }),
+    });
+    await expect(dispatchNotificationOutbox(failing)).resolves.toMatchObject({ processed: 1, failed: 0, emails: 0, emailFailures: 1 });
+    expect(failing.complete).toHaveBeenCalledWith("outbox-2", null);
   });
 });
