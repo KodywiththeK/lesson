@@ -71,3 +71,9 @@
 - 스크립트와 이 문서가 다르면 작업 완료로 보지 않는다.
 - 파괴적 명령은 사용자가 명시적으로 승인한 경우에만 실행한다.
 - 샌드박스 제한으로 실패한 명령은 같은 명령을 승인 권한으로 재실행하고, 결과를 증거에 남긴다.
+
+## 검수 (2026-12-05)
+
+- `/simplify`: 매 작업 정리 패스(재사용·단순화·효율·근본 수정). 저장소 스킬 `.agents/skills/simplify/SKILL.md`.
+- `/code-review`: 매 작업 정확성 리뷰(정리 패스 뒤). 체크리스트는 `docs/engineering/code-quality.md` '정확성 코드 리뷰'.
+- `/release-review <PR 번호>` · `/release-review weekly`: 배포 전 넓은 검토. `.claude/skills/release-review/SKILL.md`, 기록 `docs/harness/release-review-log.md`.

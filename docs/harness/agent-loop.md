@@ -3,7 +3,7 @@
 하네스 루프는 다음 순서를 따른다.
 
 ```text
-Discover -> Plan -> Red -> Green -> Refactor -> Verify -> Consolidate -> Evidence -> Commit
+Discover -> Plan -> Red -> Green -> Refactor -> Verify -> Consolidate -> Simplify -> Code Review -> Evidence -> Commit -> (병합 전) Release Review
 ```
 
 ## Discover
@@ -51,6 +51,21 @@ Discover -> Plan -> Red -> Green -> Refactor -> Verify -> Consolidate -> Evidenc
 - 개발 중 임시 테스트를 유지보수 가능한 회귀 테스트로 정리한다.
 - 일회용 코드와 우연한 복잡성을 제거한다.
 
+## Simplify (정리 패스, 필수)
+
+- 이번 작업의 diff 전체(커밋 안 한 변경 포함)를 네 관점으로 다시 본다. 가능하면 관점별 독립 에이전트를 한 메시지에서 동시에 띄운다(Claude Code `/simplify`, 저장소 스킬 `.agents/skills/simplify/SKILL.md`).
+  - **재사용**: 이미 있는 helper·공용 부품(`src/components/shared`, `src/components/management`, `src/domain`, 기존 SQL 함수)을 다시 만들지 않았나.
+  - **단순화**: 중복, 죽은 코드, 파생 가능한 상태, 거의 같은 복사본.
+  - **효율**: 반복 조회·불필요한 계산, 데이터가 몇 년 쌓이면 느려지거나 잘리는 곳.
+  - **근본 수정**: 공용 구조에 특수 처리를 덧대지 않고 맞는 깊이에서 고쳤나.
+- 동작을 바꾸지 않는 정리는 바로 반영하고 영향받은 테스트를 다시 돌린다. 동작이 바뀌거나 운영에 적용된 SQL 함수를 다시 만들어야 하는 정리는 이유와 함께 남긴다.
+
+## Code Review (정확성 리뷰, 필수)
+
+- 정리 패스 뒤에 정확성 버그만 찾는다. Claude Code는 `/code-review`, 그 밖에는 `docs/engineering/code-quality.md` '정확성 코드 리뷰' 체크리스트로 독립 에이전트 또는 직접 리뷰한다. 작은 수정도 건너뛰지 않는다.
+- 찾은 문제마다: 코드를 직접 열어 재현 경로를 확인 → 실패하는 회귀 테스트(Red) → 수정 → 영향 검증 재실행.
+- 고치지 않은 지적은 이유(오탐, 범위 밖, 정책 결정 필요)와 함께 evidence와 최종 보고에 남긴다. 정책 결정이 필요하면 Kody에게 묻는다.
+
 ## Evidence
 
 - `docs/harness/evidence-template.md` 또는 작업별 evidence 문서에 결과를 기록한다.
@@ -59,5 +74,9 @@ Discover -> Plan -> Red -> Green -> Refactor -> Verify -> Consolidate -> Evidenc
 ## Commit
 
 - `docs/harness/git-workflow.md`의 컨벤션을 따른다.
-- 검증된 논리적 작업 단위를 `main` 브랜치에 커밋한다.
-- 사용자가 직접 push한다고 했으므로 원격 push는 사용자 지시가 있을 때만 수행한다.
+- 검증된 논리적 작업 단위를 작업 브랜치에 커밋하고 PR로 올린다. 커밋·push는 사용자 지시가 있을 때만 한다.
+
+## Release Review (배포 전 넓은 검토)
+
+- `main` 병합 = 운영 배포다. Kody가 병합하는 PR(DB migration·돈·출결·권한·새 기능)은 병합 전에, 자동 개발이 자동 병합한 변경은 일요일 회고 때 지난 검토 이후 쌓인 `main` 변경을 모아 `/release-review`를 돌린다(`.claude/skills/release-review/SKILL.md`, 기록은 `docs/harness/release-review-log.md`).
+- 결과는 **병합 전 꼭 / 고치길 추천 / 나중에**로 묶어 보고하고, 어디까지 처리할지 Kody에게 묻는다. DB 적용·병합은 Kody 답을 받은 뒤 한다.

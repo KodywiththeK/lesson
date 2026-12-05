@@ -30,9 +30,11 @@
 ### 커밋 전 흐름
 
 1. 관련 테스트와 `pnpm lint`, `pnpm typecheck`, `pnpm test:run`(영향이 넓으면 `pnpm test:e2e`)을 통과시킨다.
-2. `/simplify`를 실행해 재사용·단순화·효율·추상화 수준을 점검하고 고친 뒤 영향받은 테스트를 다시 돌린다. 절차는 `docs/engineering/code-quality.md`의 "마지막 simplify 필수 규칙"과 `docs/harness/git-workflow.md`를 따른다.
-3. evidence(`docs/harness/evidence/`, 템플릿은 `docs/harness/evidence-template.md`)에 변경, 테스트·Red 확인, 검증 결과, `가독성`·`예측 가능성`·`응집도`·`결합도`·`simplify 결과`, 남은 위험을 한국어로 남긴다.
-4. 커밋은 사용자가 요청할 때만 한다. 요청받으면 논리 단위로 나누고 `type(scope): 한국어 요약` 형식을 쓴다(`docs/harness/git-workflow.md`). 생성물, `.env*.local`, 원본 PDF, `test-results`는 stage하지 않는다.
+2. `/simplify`를 실행해 재사용·단순화·효율·근본 수정을 점검하고 고친 뒤 영향받은 테스트를 다시 돌린다. 절차는 `docs/engineering/code-quality.md`의 "마지막 simplify 필수 규칙"과 `docs/harness/git-workflow.md`를 따른다.
+3. 이어서 `/code-review`로 정확성 버그를 찾는다. 고친 것은 회귀 테스트를 더하고 다시 검증한다. 작은 수정도 건너뛰지 않는다.
+4. Kody가 병합할 PR(DB·돈·출결·권한·새 기능)은 병합 전에 `/release-review`를 돌리고 처리 범위를 묻는다.
+5. evidence(`docs/harness/evidence/`, 템플릿은 `docs/harness/evidence-template.md`)에 변경, 테스트·Red 확인, 검증 결과, `가독성`·`예측 가능성`·`응집도`·`결합도`·`simplify 결과`·`코드 리뷰 결과`(찾은 것·고친 것·남긴 것), 남은 위험을 한국어로 남긴다.
+6. 커밋은 사용자가 요청할 때만 한다. 요청받으면 논리 단위로 나누고 `type(scope): 한국어 요약` 형식을 쓴다(`docs/harness/git-workflow.md`). 생성물, `.env*.local`, 원본 PDF, `test-results`는 stage하지 않는다.
 
 ## 브랜드 문서 (whats-your-dream)
 
