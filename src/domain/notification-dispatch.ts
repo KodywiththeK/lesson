@@ -54,9 +54,9 @@ const EVENT_PREFERENCES: Record<NotificationOutboxEvent["kind"], NotificationPre
 export function resolvePushRecipients<Candidate extends NotificationRecipientCandidate>(
   event: NotificationOutboxEvent,
   candidates: Candidate[],
+  /** 기본은 사건의 푸시 설정. 가입 요청 메일처럼 다른 채널은 그 설정 항목을 넘긴다. */
+  preference: NotificationPreferenceKey = EVENT_PREFERENCES[event.kind],
 ): Candidate[] {
-  const preference = EVENT_PREFERENCES[event.kind];
-
   return candidates
     .filter((candidate) => candidate.userId !== event.payload.actorId)
     .filter((candidate) => canReceiveNotification(candidate.role, preference) && candidate.preferences[preference])
@@ -70,7 +70,7 @@ export function resolvePushRecipients<Candidate extends NotificationRecipientCan
 }
 
 /** 사건의 푸시 문구. `today`는 발송 시점의 한국 날짜이며 레슨 변경이 오늘인지 내일인지 가른다. */
-export function buildPushPayload(event: NotificationOutboxEvent, today: string): PushMessage {
+export function buildPushPayload(event: NotificationOutboxEvent, today: string, role: AcademyRole = "owner"): PushMessage {
   if (event.kind === "lesson_change") {
     return {
       title: lessonChangeTitle(event.payload, today),
@@ -89,12 +89,47 @@ export function buildPushPayload(event: NotificationOutboxEvent, today: string):
     };
   }
 
+  return { title: "직원 가입 요청", ...joinRequestCopy(event.payload.applicantName, role), tag: `join-request:${event.id}` };
+}
+
+/** 가입 요청 메일(가입 요청 메일을 켠 원장·데스크). 신청자 이름은 사용자가 쓴 값이라 HTML로 옮길 때 이스케이프한다. */
+export function buildJoinRequestEmail(
+  event: Extract<NotificationOutboxEvent, { kind: "join_request" }>,
+  role: AcademyRole,
+  appBaseUrl: string | null,
+) {
+  const name = event.payload.applicantName;
+  const { body, url } = joinRequestCopy(name, role);
+  const link = toAbsoluteLink(url, appBaseUrl);
+
   return {
-    title: "직원 가입 요청",
-    body: `${event.payload.applicantName} 님이 가입을 요청했습니다. 승인해 주세요.`,
-    url: "/settings/members",
-    tag: `join-request:${event.id}`,
+    subject: `[마디마디] ${name} 님이 직원 가입을 요청했습니다`,
+    html: `<p>${escapeHtml(body)}</p>${link ? `<p><a href="${escapeHtml(link)}">마디마디에서 보기</a></p>` : ""}`,
+    text: link ? `${body}\n${link}` : body,
   };
+}
+
+/** 가입 요청 문구와 이동 주소. 승인은 원장만 해서 데스크는 승인 화면 대신 대시보드로 보내고 원장에게 전달하도록 안내한다. */
+function joinRequestCopy(applicantName: string, role: AcademyRole) {
+  const isOwner = role === "owner";
+  return {
+    body: `${applicantName} 님이 가입을 요청했습니다. ${isOwner ? "승인해 주세요." : "원장님께 승인을 요청해 주세요."}`,
+    url: isOwner ? "/settings/members" : "/",
+  };
+}
+
+/** 기준 주소가 없거나 형식이 틀리면(예: 프로토콜 없음) 링크 없이 보낸다. */
+function toAbsoluteLink(path: string, appBaseUrl: string | null) {
+  if (!appBaseUrl) return null;
+  try {
+    return new URL(path, appBaseUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
 type LessonChangePayload = Extract<NotificationOutboxEvent, { kind: "lesson_change" }>["payload"];

@@ -30,4 +30,18 @@ describe("createResendMailer", () => {
 
     await expect(mailer!(message)).rejects.toThrow("메일을 보내지 못했습니다: domain not verified");
   });
+
+  it("중복 방지 키를 주면 Resend 요청 옵션으로 넘기고 본문에는 넣지 않는다", async () => {
+    const send = vi.fn(async () => ({ data: { id: "email-2" }, error: null }));
+    const mailer = createResendMailer(
+      { RESEND_API_KEY: "key", MAIL_FROM: "noreply@example.com" },
+      () => ({ emails: { send } }) as unknown as ResendEmailClient,
+    );
+
+    await mailer!({ ...message, idempotencyKey: "join-request:o1:user-1:abc" });
+    expect(send).toHaveBeenCalledWith(
+      { from: "noreply@example.com", ...message },
+      { idempotencyKey: "join-request:o1:user-1:abc" },
+    );
+  });
 });

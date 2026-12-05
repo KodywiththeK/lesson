@@ -10,6 +10,7 @@ type SupabaseQueryResult<TData> = {
 /** DB 알림 설정 열. 내 설정 조회와 서버의 받는 사람 조회가 같은 열을 돌려준다. */
 export type NotificationPreferenceColumns = {
   morning_email: boolean;
+  email_join_request: boolean;
   push_lesson_change: boolean;
   push_consultation: boolean;
   push_join_request: boolean;
@@ -28,6 +29,7 @@ type NotificationPreferenceRow = NotificationPreferenceColumns & {
 export function toNotificationPreferences(row: NotificationPreferenceColumns): NotificationPreferences {
   return {
     morningEmail: row.morning_email,
+    emailJoinRequest: row.email_join_request,
     pushLessonChange: row.push_lesson_change,
     pushConsultation: row.push_consultation,
     pushJoinRequest: row.push_join_request,
@@ -57,6 +59,7 @@ type NotificationRpcArgs = {
     p_quiet_hours_enabled: boolean;
     p_quiet_start: string;
     p_quiet_end: string;
+    p_email_join_request: boolean;
   };
   save_push_subscription: {
     p_academy_id: string;
@@ -141,6 +144,7 @@ export async function saveMyNotificationPreferences(
     p_quiet_hours_enabled: quietHours.enabled,
     p_quiet_start: quietHours.start,
     p_quiet_end: quietHours.end,
+    p_email_join_request: preferences.emailJoinRequest,
   });
 
   if (error) {

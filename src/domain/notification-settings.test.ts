@@ -1,29 +1,28 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
   detectInstallGuide,
   detectPushSupport,
   getNotificationSettingItems,
 } from "./notification-settings";
 
 describe("getNotificationSettingItems", () => {
-  it("원장은 아침 메일과 푸시 네 가지를 모두 설정한다", () => {
-    expect(getNotificationSettingItems("owner").map((item) => item.key)).toEqual([
+  it("원장과 데스크는 아침 메일, 가입 요청 메일, 푸시 네 가지를 설정한다(가입 요청은 데스크도 받고 승인은 원장만)", () => {
+    const keys = [
       "morningEmail",
+      "emailJoinRequest",
       "pushLessonChange",
       "pushConsultation",
       "pushJoinRequest",
       "pushMorningBrief",
-    ]);
+    ];
+    expect(getNotificationSettingItems("owner").map((item) => item.key)).toEqual(keys);
+    expect(getNotificationSettingItems("desk").map((item) => item.key)).toEqual(keys);
   });
 
-  it("데스크는 가입 요청 알림이 없다(승인은 원장만 한다)", () => {
-    expect(getNotificationSettingItems("desk").map((item) => item.key)).toEqual([
-      "morningEmail",
-      "pushLessonChange",
-      "pushConsultation",
-      "pushMorningBrief",
-    ]);
+  it("가입 요청 메일은 처음에는 꺼져 있다(설정에서 켠다)", () => {
+    expect(DEFAULT_NOTIFICATION_PREFERENCES.emailJoinRequest).toBe(false);
   });
 
   it("선생님은 아침 메일·상담·가입 요청 없이 담당 레슨 변경과 아침 브리핑 푸시만 설정한다", () => {

@@ -50,13 +50,13 @@ describe("resolvePushRecipients", () => {
     expect(userIdsOf(changed, candidates)).toEqual(["owner", "desk", "kim", "lee"]);
   });
 
-  it("신규 상담은 원장·데스크만, 가입 요청은 원장만 받는다", () => {
+  it("신규 상담과 가입 요청은 원장·데스크가 받는다", () => {
     expect(
       userIdsOf({ id: "o2", kind: "consultation", payload: { name: "정다은" } }, candidates),
     ).toEqual(["owner", "desk"]);
     expect(
       userIdsOf({ id: "o3", kind: "join_request", payload: { applicantName: "홍길동" } }, candidates),
-    ).toEqual(["owner"]);
+    ).toEqual(["owner", "desk"]);
   });
 
   it("변경한 본인은 받지 않는다", () => {
@@ -142,6 +142,13 @@ describe("buildPushPayload", () => {
       title: "직원 가입 요청",
       body: "홍길동 님이 가입을 요청했습니다. 승인해 주세요.",
       url: "/settings/members",
+      tag: "join-request:o3",
+    });
+    // 데스크는 승인 화면이 없어 대시보드로 보내고 원장에게 전달하도록 안내한다(알림함 링크가 알림함 자신을 가리키지 않게).
+    expect(buildPushPayload({ id: "o3", kind: "join_request", payload: { applicantName: "홍길동" } }, today, "desk")).toEqual({
+      title: "직원 가입 요청",
+      body: "홍길동 님이 가입을 요청했습니다. 원장님께 승인을 요청해 주세요.",
+      url: "/",
       tag: "join-request:o3",
     });
   });

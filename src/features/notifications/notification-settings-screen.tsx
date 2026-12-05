@@ -235,7 +235,7 @@ function PreferenceSection({
                   <span className="ml-2 text-xs text-muted-foreground">{item.channel === "email" ? "메일" : "푸시"}</span>
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
-                {item.channel === "email" ? (
+                {item.key === "morningEmail" ? (
                   <>
                     <NotificationEmailControl academyId={academyId} dataAccess={dataAccess} />
                     <p className="mt-0.5 text-sm text-muted-foreground">
