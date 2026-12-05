@@ -144,11 +144,11 @@ describe("buildPushPayload", () => {
       url: "/settings/members",
       tag: "join-request:o3",
     });
-    // 데스크는 승인 화면이 없어 알림함으로 보내고 원장에게 전달하도록 안내한다.
+    // 데스크는 승인 화면이 없어 대시보드로 보내고 원장에게 전달하도록 안내한다(알림함 링크가 알림함 자신을 가리키지 않게).
     expect(buildPushPayload({ id: "o3", kind: "join_request", payload: { applicantName: "홍길동" } }, today, "desk")).toEqual({
       title: "직원 가입 요청",
       body: "홍길동 님이 가입을 요청했습니다. 원장님께 승인을 요청해 주세요.",
-      url: "/me/inbox",
+      url: "/",
       tag: "join-request:o3",
     });
   });

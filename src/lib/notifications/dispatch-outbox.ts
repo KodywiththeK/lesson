@@ -13,6 +13,8 @@ export type ClaimedOutboxRow = {
   id: string;
   academyId: string;
   event: NotificationOutboxEvent;
+  /** 몇 번째 시도인지(가져올 때 1부터 늘어남). 메일은 첫 시도에만 보낸다. 없으면 첫 시도로 본다. */
+  attempt?: number;
 };
 
 export type DispatchDependencies = {
@@ -33,12 +35,18 @@ export async function dispatchNotificationOutbox(dependencies: DispatchDependenc
   const rows = await dependencies.claim();
   const recipientsByAcademy = new Map<string, Promise<NotificationRecipient[]>>();
   const today = dependencies.today();
-  const result = { processed: rows.length, failed: 0, emails: 0, emailFailures: 0 };
+  const result = {
+    processed: rows.length,
+    failed: 0,
+    emails: 0,
+    emailFailures: [] as Array<{ outboxId: string; error: string }>,
+  };
+  const emailJobs: Array<{ outboxId: string; to: string; message: ReturnType<typeof buildJoinRequestEmail> }> = [];
 
   // 사건끼리는 서로 기다릴 필요가 없어 함께 보낸다(학원별 받는 사람은 한 번만 조회).
   await Promise.all(
     rows.map(async (row) => {
-      let recipients: NotificationRecipient[];
+      let recipients: NotificationRecipient[] = [];
       try {
         if (!recipientsByAcademy.has(row.academyId)) {
           recipientsByAcademy.set(row.academyId, dependencies.listRecipients(row.academyId));
@@ -62,15 +70,32 @@ export async function dispatchNotificationOutbox(dependencies: DispatchDependenc
       } catch (error) {
         result.failed += 1;
         await dependencies.complete(row.id, error instanceof Error ? error.message : String(error));
-        return;
+      } finally {
+        // 메일은 푸시가 실패해도 보낸다(푸시가 안 될 때의 대비책). 다시 시도할 때는 보내지 않아 같은 메일이 겹치지 않는다.
+        if ((row.attempt ?? 1) === 1) {
+          try {
+            emailJobs.push(...joinRequestEmailJobs(row, recipients, dependencies.appBaseUrl ?? null));
+          } catch (error) {
+            // 예: APP_BASE_URL 형식 오류. 다른 사건 발송을 막지 않고 이유만 남긴다.
+            result.emailFailures.push({ outboxId: row.id, error: error instanceof Error ? error.message : String(error) });
+          }
+        }
       }
-
-      // 메일은 알림함·푸시가 끝난 뒤 따로 보낸다. 실패해도 사건을 다시 돌리면 푸시가 또 가므로 건수만 센다.
-      const mail = await sendJoinRequestEmails(row.event, recipients, dependencies);
-      result.emails += mail.sent;
-      result.emailFailures += mail.failed;
     }),
   );
+
+  // 메일 서비스의 초당 한도를 넘지 않게 한 통씩 보낸다. 실패는 이유와 함께 남기고 다시 보내지 않는다.
+  const sendEmail = dependencies.sendEmail;
+  if (sendEmail) {
+    for (const job of emailJobs) {
+      try {
+        await sendEmail({ to: job.to, ...job.message });
+        result.emails += 1;
+      } catch (error) {
+        result.emailFailures.push({ outboxId: job.outboxId, error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
 
   return result;
 }
@@ -83,25 +108,15 @@ function groupByRole(recipients: NotificationRecipient[]) {
   return [...groups.entries()];
 }
 
-async function sendJoinRequestEmails(
-  event: NotificationOutboxEvent,
-  recipients: NotificationRecipient[],
-  dependencies: DispatchDependencies,
-) {
-  const result = { sent: 0, failed: 0 };
-  const sendEmail = dependencies.sendEmail;
-  if (event.kind !== "join_request" || !sendEmail) return result;
+function joinRequestEmailJobs(row: ClaimedOutboxRow, recipients: NotificationRecipient[], appBaseUrl: string | null) {
+  const event = row.event;
+  if (event.kind !== "join_request") return [];
 
-  const targets = resolvePushRecipients(event, recipients, "emailJoinRequest").filter((recipient) => recipient.email);
-  await Promise.all(
-    targets.map(async (recipient) => {
-      try {
-        await sendEmail({ to: recipient.email as string, ...buildJoinRequestEmail(event, recipient.role, dependencies.appBaseUrl ?? null) });
-        result.sent += 1;
-      } catch {
-        result.failed += 1;
-      }
-    }),
-  );
-  return result;
+  return resolvePushRecipients(event, recipients, "emailJoinRequest")
+    .filter((recipient) => recipient.email)
+    .map((recipient) => ({
+      outboxId: row.id,
+      to: recipient.email as string,
+      message: buildJoinRequestEmail(event, recipient.role, appBaseUrl),
+    }));
 }

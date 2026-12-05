@@ -109,12 +109,12 @@ export function buildJoinRequestEmail(
   };
 }
 
-/** 가입 요청 문구와 이동 주소. 승인은 원장만 해서 데스크는 승인 화면 대신 알림함으로 보내고 원장에게 전달하도록 안내한다. */
+/** 가입 요청 문구와 이동 주소. 승인은 원장만 해서 데스크는 승인 화면 대신 대시보드로 보내고 원장에게 전달하도록 안내한다. */
 function joinRequestCopy(applicantName: string, role: AcademyRole) {
   const isOwner = role === "owner";
   return {
     body: `${applicantName} 님이 가입을 요청했습니다. ${isOwner ? "승인해 주세요." : "원장님께 승인을 요청해 주세요."}`,
-    url: isOwner ? "/settings/members" : "/me/inbox",
+    url: isOwner ? "/settings/members" : "/",
   };
 }
 

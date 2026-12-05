@@ -11,6 +11,7 @@ import { createSupabaseServiceRoleClient } from "@/lib/supabase/service-role";
 
 type OutboxRow = {
   id: string;
+  attempts: number;
   academy_id: string;
   kind: NotificationOutboxEvent["kind"];
   payload: NotificationOutboxEvent["payload"];
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
         id: row.id,
         academyId: row.academy_id,
         event: { id: row.id, kind: row.kind, payload: row.payload } as NotificationOutboxEvent,
+        attempt: row.attempts,
       }));
     },
     listRecipients: (academyId) => fetchNotificationRecipients(client, academyId),
