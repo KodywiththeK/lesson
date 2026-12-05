@@ -54,7 +54,7 @@ export function TodayTaskGroupDialog({
           {group.tasks.map((task) => (
             <li key={task.key} className="rounded-xl border bg-card p-3">
               <TaskSummary task={task} />
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div role="group" aria-label={`${task.title} 처리`} className="mt-3 flex flex-wrap gap-2 border-t pt-3">
                 {task.action ? <TodayTaskActionControl action={task.action} {...actionContext} /> : null}
                 {task.contact ? <ContactButtons title={task.title} phone={task.contact.phone} /> : null}
                 {task.href ? (
@@ -74,18 +74,21 @@ export function TodayTaskGroupDialog({
   );
 }
 
+/** 폰 짧은 카드 배치(design-system.md)를 모달이라 모든 폭에 쓴다: 맨 윗줄 제목·금액, 보조 줄 상세·연락처, 작은 줄 상태. */
 function TaskSummary({ task }: { task: DailyTaskWithState }) {
-  const details = [
-    task.detail,
-    task.amount === undefined ? null : formatWon(task.amount),
-    task.contact?.label,
-    describeState(task),
-  ].filter(Boolean);
+  const subtitle = [task.detail, task.contact?.label].filter(Boolean).join(" · ");
+  const state = describeState(task);
 
   return (
     <div className="min-w-0">
-      <p className="text-sm font-medium">{task.title}</p>
-      <p className="mt-0.5 text-sm text-muted-foreground">{details.join(" · ")}</p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 text-sm font-medium">{task.title}</p>
+        {task.amount === undefined ? null : (
+          <p className="flex-none text-sm font-semibold tabular-nums">{formatWon(task.amount)}</p>
+        )}
+      </div>
+      {subtitle ? <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p> : null}
+      {state ? <p className="mt-1 text-xs text-muted-foreground">{state}</p> : null}
     </div>
   );
 }
