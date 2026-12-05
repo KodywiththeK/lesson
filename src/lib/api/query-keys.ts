@@ -61,6 +61,7 @@ type LessonTicketListFilters = {
   status?: string;
   group?: string;
   activeStatus?: string;
+  sort?: string;
 };
 
 type StatusManagementListFilters = {
@@ -205,6 +206,7 @@ export const queryKeys = {
         filters.status ?? "",
         filters.group ?? "",
         filters.activeStatus ?? "",
+        filters.sort ?? "",
         filters.page ?? "",
         filters.pageSize ?? "",
       ] as const,

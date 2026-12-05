@@ -1,3 +1,4 @@
+import { formatSeoulTime } from "./finance-date";
 import { compareKoreanNames } from "./common-list";
 
 export type LessonType = "academy" | "private";
@@ -144,6 +145,8 @@ export type PrivateLessonSearchResultScheduleItem = {
   lessonId: string;
   /** 서울 기준 날짜 `YYYY-MM-DD` */
   date: string;
+  /** 서울 기준 시작 시간 `HH:mm` */
+  startTime: string;
   weekdayLabel: string;
   /** `1/4` 같은 현재/총 회차 */
   sessionLabel: string;
@@ -369,17 +372,17 @@ export function buildPrivateLessonSessionLabels(
   return labels;
 }
 
-/** 레슨원생 검색의 복사 버튼이 클립보드에 넣는 `8/4 (화) - 1/4` 줄 단위 텍스트를 만든다. */
+/** 레슨원생 검색의 복사 버튼이 클립보드에 넣는 `8/4 (화) 15:00 - 1/4` 줄 단위 텍스트를 만든다. */
 export function formatPrivateLessonScheduleCopyText(
   schedule: PrivateLessonSearchResultScheduleItem[],
 ) {
   return [...schedule]
-    .sort((left, right) => left.date.localeCompare(right.date))
+    .sort((left, right) => left.date.localeCompare(right.date) || left.startTime.localeCompare(right.startTime))
     .map((item) => {
       const month = Number(item.date.slice(5, 7));
       const day = Number(item.date.slice(8, 10));
 
-      return `${month}/${day} (${item.weekdayLabel}) - ${item.sessionLabel}`;
+      return `${month}/${day} (${item.weekdayLabel}) ${item.startTime} - ${item.sessionLabel}`;
     })
     .join("\n");
 }
@@ -630,6 +633,7 @@ function getStudentSchedule(
       return {
         lessonId: lesson.id,
         date,
+        startTime: formatSeoulTime(lesson.startAt),
         weekdayLabel: toWeekdayLabel(date),
         sessionLabel: sessionLabels.get(lesson.id) ?? "",
       };

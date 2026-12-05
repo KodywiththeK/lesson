@@ -341,6 +341,9 @@ export function StudentListScreen({
       const discountNotice = result?.discountSnapshotWarning
         ? "기존 수강료의 할인 구성을 확인할 수 없어 자동 반영하지 않았습니다. 원장에게 정정을 요청해 주세요."
         : null;
+      const feeNotice = result?.feePaidMonthKept
+        ? "이번 달 수강료는 이미 입금 완료라 그대로 두었어요. 새 레슨비는 다음 달부터 반영돼요."
+        : null;
 
       // 합칠 원생 행을 알 수 없으면 부분 행을 만들지 않고 다시 불러온 결과를 따른다.
       if (currentStudent) {
@@ -350,7 +353,7 @@ export function StudentListScreen({
         setSelectedStudent(mergedStudent);
       }
       toast.success("원생 정보를 수정했습니다.", {
-        description: [remainingEventNotice, discountNotice].filter(Boolean).join(" ") || undefined,
+        description: [remainingEventNotice, discountNotice, feeNotice].filter(Boolean).join(" ") || undefined,
       });
       invalidateAfterPeopleChange(queryClient, academyId);
     },

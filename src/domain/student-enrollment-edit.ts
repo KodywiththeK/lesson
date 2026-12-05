@@ -52,9 +52,20 @@ export type StudentEnrollmentFields = StudentInstrumentDiscountSelection & {
   finalMonthlyFee: number;
 };
 
+/**
+ * 학원레슨 레슨비를 바꿀 때 고르는 반영 시점. `this-month`면 이번 달 수강료 중 입금 전인 것을 새 금액으로 바꾸고,
+ * `next-month`면 이번 달은 그대로 두고 다음 달 수강료부터 새 금액으로 만든다(2026-12-04 Kody).
+ */
+export type StudentFeeAppliesFrom = "this-month" | "next-month";
+
 export type StudentEnrollmentChange =
   /** 악기(`instrumentId`)는 바꿀 수 없다. 다른 악기로 바꾸려면 종료하고 추가한다. */
-  | ({ action: "update"; studentInstrumentId: string; effectiveFrom?: string } & StudentEnrollmentFields)
+  | ({
+      action: "update";
+      studentInstrumentId: string;
+      effectiveFrom?: string;
+      feeAppliesFrom?: StudentFeeAppliesFrom;
+    } & StudentEnrollmentFields)
   /** 종료한 같은 악기·수업 형태를 다시 추가해도 서버가 새 수강 행을 만든다(종료한 수강은 보존). */
   | ({ action: "add"; startedOn: string } & StudentEnrollmentFields)
   | { action: "end"; studentInstrumentId: string };
@@ -75,6 +86,8 @@ export type StudentEnrollmentSaveResult = {
   ended: Array<{ studentInstrumentId: string; remainingEventCount: number }>;
   /** 기존 월별 수강료의 할인 구성을 확인할 수 없어 자동 반영하지 못했다. */
   discountSnapshotWarning?: boolean;
+  /** 이번 달부터 반영을 골랐지만 이번 달 수강료가 이미 입금 완료라 그대로 둔 수강이 있다. */
+  feePaidMonthKept?: boolean;
 };
 
 type EnrollmentKey = { instrumentId: string; lessonType: string };

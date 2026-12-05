@@ -1147,6 +1147,7 @@ describe("StudentListScreen", () => {
       expect(within(dialog).getByLabelText("레슨비")).toHaveValue("150000");
       await user.click(within(dialog).getByRole("button", { name: "가격표로 재계산" }));
       expect(within(dialog).getByLabelText("레슨비")).toHaveValue("160000");
+      await user.click(within(dialog).getByRole("radio", { name: /다음 달부터/ }));
 
       await user.click(within(dialog).getByRole("button", { name: "수정완료" }));
       await waitFor(() => {

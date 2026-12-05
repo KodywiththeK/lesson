@@ -52,6 +52,7 @@ import {
   getLessonTicketDueOn,
   type BuildLessonTicketListOptions,
   type LessonTicketListRow,
+  type LessonTicketListSort,
   type LessonTicketStatus,
   canSplitLessonTicket,
   getPaidRemainingCount,
@@ -203,6 +204,7 @@ export function LessonTicketListScreen({
   const [activeStatus, setActiveStatus] = useState<
     "" | "normal" | "low-remaining"
   >("");
+  const [sort, setSort] = useState<LessonTicketListSort>("name");
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
   const [deletingTicket, setDeletingTicket] =
     useState<LessonTicketListRow | null>(null);
@@ -243,6 +245,7 @@ export function LessonTicketListScreen({
     filters: {
       group: group === "cancelled" ? undefined : group,
       activeStatus: group === "active" ? activeStatus || undefined : undefined,
+      sort,
     },
     page,
     pageSize,
@@ -460,6 +463,7 @@ export function LessonTicketListScreen({
     setSearch("");
     setGroup("active");
     setActiveStatus("");
+    setSort("name");
     resetPage();
   }
 
@@ -497,13 +501,16 @@ export function LessonTicketListScreen({
             ]}
           />
           <TabsContent value={group} className="mt-0">
-            <div className="grid gap-3 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1fr)_12rem_auto]">
-              <ListSearchField
-                label="회차권 검색"
-                value={search}
-                onChange={changeSearch}
-                placeholder="원생명, 악기, 등록일, 만료일, 상태"
-              />
+            {/* 폰에서는 검색·초기화를 한 줄 전체로, 두 선택 칸은 나란히 둔다. */}
+            <div className="grid grid-cols-2 gap-3 border-b border-border p-4 lg:grid-cols-[minmax(12rem,1fr)_12rem_12rem_auto]">
+              <div className="col-span-2 sm:col-span-1">
+                <ListSearchField
+                  label="회차권 검색"
+                  value={search}
+                  onChange={changeSearch}
+                  placeholder="원생명, 악기, 등록일, 만료일, 상태"
+                />
+              </div>
               {group === "active" ? (
                 <ListFilterSelect
                   label="사용중 상세 필터"
@@ -518,10 +525,20 @@ export function LessonTicketListScreen({
                   }}
                 />
               ) : null}
+              <ListFilterSelect
+                label="정렬"
+                value={sort}
+                includeAll={false}
+                options={LESSON_TICKET_SORT_OPTIONS}
+                onChange={(value) => {
+                  setSort(value as LessonTicketListSort);
+                  resetPage();
+                }}
+              />
               <Button
                 type="button"
                 variant="outline"
-                className="self-end"
+                className="col-span-2 self-end sm:col-span-1"
                 onClick={resetFilters}
               >
                 <RotateCcw aria-hidden="true" />
@@ -803,7 +820,7 @@ function LessonTicketTable({
   }
 
   return (
-    <Table aria-label="회차권 목록" className="lg:min-w-[60rem]">
+    <Table aria-label="회차권 목록" className="lg:min-w-[60rem]" mobileLayout="compact">
       <TableHeader>
         <TableRow>
           <TableHead>원생</TableHead>
@@ -822,50 +839,52 @@ function LessonTicketTable({
       <TableBody>
         {tickets.map((ticket) => {
           const needsAttention = hasLowOrNoRemaining(ticket);
+          // 서비스 회차가 없으면 '유료 n회 · 서비스 0회'는 같은 숫자를 한 번 더 쓰는 것이라 숨긴다.
+          const serviceTotal = ticket.serviceTotalCount ?? 0;
+          const hasService = serviceTotal > 0;
 
           return (
             <TableRow
               key={ticket.ticketId}
               className={needsAttention ? "bg-destructive/5" : undefined}
             >
-              <TableCell label="원생" className="font-medium">
+              <TableCell label="원생" mobile="title" className="font-medium">
                 {ticket.studentName}
               </TableCell>
-              <TableCell label="악기">{ticket.instrumentName}</TableCell>
-              <TableCell label="총 부여">
+              <TableCell label="악기" mobile="subtitle">{ticket.instrumentName}</TableCell>
+              <TableCell label="총 부여" mobile="third">
                 {formatCount(ticket.totalGrantedCount)}
-                <span className="block text-xs whitespace-normal text-muted-foreground">
-                  유료{" "}
-                  {formatCount(
-                    ticket.totalGrantedCount - (ticket.serviceTotalCount ?? 0),
-                  )}{" "}
-                  · 서비스 {formatCount(ticket.serviceTotalCount ?? 0)}
-                </span>
+                {hasService ? (
+                  <PaidServiceBreakdown
+                    paid={ticket.totalGrantedCount - serviceTotal}
+                    service={serviceTotal}
+                  />
+                ) : null}
               </TableCell>
-              <TableCell label="사용">
+              <TableCell label="사용" mobile="third">
                 {formatCount(ticket.totalGrantedCount - ticket.remainingCount)}
               </TableCell>
               <TableCell
                 label="잔여"
+                mobile="third"
                 className={
                   needsAttention ? "font-semibold text-destructive" : undefined
                 }
               >
                 {formatCount(ticket.remainingCount)}
-                <span className="block text-xs font-normal whitespace-normal text-muted-foreground">
-                  유료{" "}
-                  {formatCount(
-                    getPaidRemainingCount(ticket),
-                  )}{" "}
-                  · 서비스 {formatCount(ticket.serviceRemainingCount ?? 0)}
-                </span>
+                {hasService ? (
+                  <PaidServiceBreakdown
+                    paid={getPaidRemainingCount(ticket)}
+                    service={ticket.serviceRemainingCount ?? 0}
+                  />
+                ) : null}
               </TableCell>
-              <TableCell label="등록일">{ticket.registeredAt}</TableCell>
-              <TableCell label="만료일">{ticket.validUntil}</TableCell>
-              <TableCell label="남은 일수">
+              <TableCell label="등록일" mobile="third">{ticket.registeredAt}</TableCell>
+              <TableCell label="만료일" mobile="third">{ticket.validUntil}</TableCell>
+              <TableCell label="남은 일수" mobile="third">
                 {describeLessonTicketRemainingDays(ticket.validUntil, today)}
               </TableCell>
-              <TableCell label="상태">
+              <TableCell label="상태" mobile="aside">
                 <span className="flex flex-wrap gap-1">
                   {ticket.statuses.length > 0 ? (
                     ticket.statuses.map((status) => (
@@ -878,7 +897,7 @@ function LessonTicketTable({
                   )}
                 </span>
               </TableCell>
-              <TableCell label="입금 상태">
+              <TableCell label="입금 상태" mobile="full">
                 <LessonTicketPaymentControl
                   ticket={{
                     ticketId: ticket.ticketId,
@@ -900,7 +919,7 @@ function LessonTicketTable({
                   }}
                 />
               </TableCell>
-              <TableCell label="관리">
+              <TableCell label="관리" mobile="full">
                 <span className="flex flex-wrap gap-2">
                   {ticket.totalGrantedCount >
                   (ticket.serviceTotalCount ?? 0) ? (
@@ -948,6 +967,20 @@ function LessonTicketTable({
     </Table>
   );
 }
+
+function PaidServiceBreakdown({ paid, service }: { paid: number; service: number }) {
+  return (
+    <span className="block text-xs font-normal whitespace-normal text-muted-foreground">
+      유료 {formatCount(paid)} · 서비스 {formatCount(service)}
+    </span>
+  );
+}
+
+const LESSON_TICKET_SORT_OPTIONS: Array<{ value: LessonTicketListSort; label: string }> = [
+  { value: "name", label: "이름순" },
+  { value: "registered-desc", label: "등록일 최신순" },
+  { value: "registered-asc", label: "등록일 오래된순" },
+];
 
 /** 잔여 부족·소진·이미 만료된 회차권만 강조한다. */
 function hasLowOrNoRemaining(ticket: LessonTicketListRow) {
