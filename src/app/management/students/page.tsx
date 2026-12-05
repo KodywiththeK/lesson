@@ -38,6 +38,7 @@ export default function StudentsPage() {
                     )
                   : undefined
               }
+              loadInstruments={useTestDemo ? demo.academyInstruments.load : undefined}
               registerStudent={useTestDemo ? demo.registerStudent : undefined}
               updateStudent={useTestDemo ? demo.updateStudentEnrollments : undefined}
               updateStudentStatus={

@@ -98,11 +98,14 @@ import {
 } from "@/lib/api/teachers";
 import { queryKeys } from "@/lib/api/query-keys";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { AcademyInstrument } from "@/domain/academy-instruments";
+import { loadInstrumentsFrom, type AcademyInstrumentsSupabaseClient } from "@/lib/api/academy-instruments";
+import { useAcademyInstruments, type LoadAcademyInstruments } from "@/features/settings/use-academy-instruments";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
 import { StudentEditForm } from "./student-edit-form";
 import { toStudentSaveFailureMessage } from "./student-edit-save";
-import { instrumentOptions, weekdayOptions } from "./student-form-options";
+import { weekdayOptions } from "./student-form-options";
 import {
   StudentRegistrationDialog,
   type StudentRegistrationSubmission,
@@ -124,6 +127,8 @@ type StudentListScreenProps = {
   academyName: string;
   queryOptionsFactory?: StudentListQueryOptionsFactory;
   teachers?: TeacherListRow[];
+  /** 데모·테스트가 서버 대신 쓰는 악기 표 읽기. 없으면 Supabase에서, 그것도 없으면 기본 악기다. */
+  loadInstruments?: LoadAcademyInstruments;
   registerStudent?: (input: StudentRegistrationSubmission) => void | Promise<void>;
   updateStudent?: (
     input: UpdateStudentEnrollmentsInput,
@@ -146,7 +151,8 @@ type StudentStatusChangeRequest = {
 type StudentSupabaseClient = StudentListSupabaseClient &
   StudentRegistrationSupabaseClient &
   StudentUpdateSupabaseClient &
-  TeacherListSupabaseClient;
+  TeacherListSupabaseClient &
+  AcademyInstrumentsSupabaseClient;
 
 type SupabaseClientState =
   | {
@@ -162,6 +168,7 @@ export function StudentListScreen({
   academyId,
   queryOptionsFactory,
   teachers = [],
+  loadInstruments,
   registerStudent,
   updateStudent,
   updateStudentStatus: updateStudentStatusProp,
@@ -197,6 +204,10 @@ export function StudentListScreen({
     page,
     pageSize,
   };
+  const academyInstruments = useAcademyInstruments(
+    academyId,
+    loadInstruments ?? loadInstrumentsFrom(supabaseClientState?.client, academyId),
+  );
   const queryOptions = queryOptionsFactory
     ? queryOptionsFactory(currentOptions)
     : createDefaultQueryOptions(
@@ -355,7 +366,7 @@ export function StudentListScreen({
   });
   const filterOptions = buildStudentFilterOptions(studentOptionsQuery.data ?? [], {
     teacherNames: teacherOptions.map((teacher) => teacher.name),
-    instrumentNames: instrumentOptions.map((instrument) => instrument.name),
+    instrumentNames: academyInstruments.selectableNames,
   });
   const existingStudentNames = useMemo(
     () => (studentOptionsQuery.data ?? studentListView?.items ?? []).map((student) => student.name),
@@ -373,11 +384,12 @@ export function StudentListScreen({
           </Button>
         }
         teachers={teacherOptions}
+        instruments={academyInstruments.instruments}
         existingStudentNames={existingStudentNames}
         onSubmit={(input) => registerMutation.mutateAsync(input)}
       />
     ),
-    [existingStudentNames, isRegistrationOpen, registerMutation, teacherOptions],
+    [academyInstruments.instruments, existingStudentNames, isRegistrationOpen, registerMutation, teacherOptions],
   );
   const isHeaderActionMounted = usePageHeaderActions(registrationAction);
 
@@ -526,6 +538,7 @@ export function StudentListScreen({
       <StudentDetailDialog
         student={detailStudent}
         teachers={teacherOptions}
+        instruments={academyInstruments.instruments}
         isSaving={updateMutation.isPending}
         isStatusSaving={statusMutation.isPending}
         onOpenChange={(open) => {
@@ -551,6 +564,7 @@ export function StudentListScreen({
 function StudentDetailDialog({
   student,
   teachers,
+  instruments,
   isSaving,
   isStatusSaving,
   onOpenChange,
@@ -559,6 +573,7 @@ function StudentDetailDialog({
 }: {
   student: StudentListRow | null;
   teachers: TeacherListRow[];
+  instruments: readonly AcademyInstrument[];
   isSaving: boolean;
   isStatusSaving: boolean;
   onOpenChange: (open: boolean) => void;
@@ -779,6 +794,7 @@ function StudentDetailDialog({
             key={student.studentId}
             student={student}
             teachers={teachers}
+            instruments={instruments}
             isSaving={isSaving}
             onCancel={() => setIsEditing(false)}
             onSubmit={async (input) => {

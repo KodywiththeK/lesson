@@ -4,6 +4,7 @@ import {
   type PageSizeOption,
 } from "./common-list";
 import type { TeacherPayType, TeacherStatus } from "./teacher";
+import { withSavedNames } from "./academy-instruments";
 
 export type TeacherWorkSchedule = {
   scheduleId?: string;
@@ -53,9 +54,6 @@ export type BuildTeacherListOptions = {
   pageSize?: PageSizeOption;
 };
 
-/** 담당 파트 선택 목록. 목록 밖 값은 기존 데이터를 유지할 때만 `buildTeacherPartFormOptions`가 더한다. */
-export const TEACHER_PARTS = ["피아노", "바이올린", "첼로", "플루트", "원장"];
-
 const TEACHER_PAY_TYPE_LABELS: Record<TeacherPayType, string> = {
   monthly: "월급제",
   hourly: "시급제",
@@ -94,11 +92,14 @@ export function buildTeacherList(
   });
 }
 
-/** 등록·수정 폼의 담당 파트 선택지. 기존 선생님의 파트가 목록 밖이어도 사라지지 않게 마지막에 더한다. */
-export function buildTeacherPartFormOptions(currentPart: string | undefined) {
+/**
+ * 등록·수정 폼의 담당 파트 선택지. 악기 표의 고를 수 있는 악기 이름을 쓰고,
+ * 기존 선생님의 파트가 표에 없으면(원장 등 옛 값, 보관·이름을 바꾼 악기) 사라지지 않게 마지막에 더한다.
+ */
+export function buildTeacherPartFormOptions(instrumentNames: readonly string[], currentPart: string | undefined) {
   const part = currentPart?.trim();
 
-  return part && !TEACHER_PARTS.includes(part) ? [...TEACHER_PARTS, part] : TEACHER_PARTS;
+  return withSavedNames(instrumentNames, part ? [part] : []);
 }
 
 export function formatTeacherPayType(payType: TeacherPayType) {

@@ -26,11 +26,7 @@ import { ListPagination } from "@/components/management/list-pagination";
 import { useListPaging } from "@/components/management/use-list-paging";
 import { Button } from "@/components/ui/button";
 import type { ListView } from "@/domain/common-list";
-import {
-  CONSULTATION_INSTRUMENT_NAMES,
-  toConsultationFormValues,
-  type ConsultationProfile,
-} from "@/domain/consultation";
+import { toConsultationFormValues, type ConsultationProfile } from "@/domain/consultation";
 import type {
   BuildConsultationListOptions,
   ConsultationListRow,
@@ -55,6 +51,8 @@ import { fetchTeacherOptions, type TeacherListSupabaseClient } from "@/lib/api/t
 import type { DemoStudentRegistrationInput } from "@/lib/demo/academy-demo-state";
 import { toUserMessage } from "@/lib/errors/user-message";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { loadInstrumentsFrom, type AcademyInstrumentsSupabaseClient } from "@/lib/api/academy-instruments";
+import { useAcademyInstruments, type LoadAcademyInstruments } from "@/features/settings/use-academy-instruments";
 
 import { StudentRegistrationDialog } from "../students/student-registration-dialog";
 import { ConsultationDeleteDialog } from "./consultation-delete-dialog";
@@ -77,6 +75,8 @@ type ConsultationListScreenProps = {
   queryOptionsFactory?: ConsultationListQueryOptionsFactory;
   /** 원생 등록 폼의 담당 선생님 후보. 없으면 선생님 목록을 조회한다. */
   teachers?: TeacherListRow[];
+  /** 데모·테스트가 서버 대신 쓰는 악기 표 읽기. 없으면 Supabase에서, 그것도 없으면 기본 악기다. */
+  loadInstruments?: LoadAcademyInstruments;
   registerConsultation?: (input: ConsultationProfile) => void | Promise<void>;
   updateConsultation?: (input: ConsultationUpdateInput) => void | Promise<void>;
   deleteConsultation?: (input: { consultationId: string }) => void | Promise<void>;
@@ -86,7 +86,8 @@ type ConsultationListScreenProps = {
 type ConsultationSupabaseClient = ConsultationListSupabaseClient &
   ConsultationMutationSupabaseClient &
   StudentRegistrationSupabaseClient &
-  TeacherListSupabaseClient;
+  TeacherListSupabaseClient &
+  AcademyInstrumentsSupabaseClient;
 
 type SupabaseClientState =
   | { client: ConsultationSupabaseClient; error: null }
@@ -98,6 +99,7 @@ export function ConsultationListScreen({
   academyId,
   queryOptionsFactory,
   teachers,
+  loadInstruments,
   registerConsultation,
   updateConsultation,
   deleteConsultation,
@@ -116,6 +118,11 @@ export function ConsultationListScreen({
     () => (hasInjectedQueryOptions ? null : createSupabaseClientState()),
     [hasInjectedQueryOptions],
   );
+  const academyInstruments = useAcademyInstruments(
+    academyId,
+    loadInstruments ?? loadInstrumentsFrom(supabaseClientState?.client, academyId),
+  );
+  const instrumentNames = academyInstruments.selectableNames;
   const operations = createConsultationOperations(academyId, supabaseClientState, {
     registerConsultation,
     updateConsultation,
@@ -219,11 +226,12 @@ export function ConsultationListScreen({
         }
         title="상담 등록"
         description="전화·문자 상담 내용을 기록합니다. 접수일은 오늘로 자동 기록됩니다."
+        instrumentNames={instrumentNames}
         isSubmitting={registerMutation.isPending}
         onSubmit={(profile) => registerMutation.mutate(profile)}
       />
     ),
-    [isRegistrationOpen, registerMutation],
+    [instrumentNames, isRegistrationOpen, registerMutation],
   );
   const isHeaderActionMounted = usePageHeaderActions(registrationAction);
   const listView = consultationListQuery.data;
@@ -255,7 +263,7 @@ export function ConsultationListScreen({
           <ListFilterSelect
             label="악기 필터"
             value={instrumentName}
-            options={[...CONSULTATION_INSTRUMENT_NAMES]}
+            options={instrumentNames}
             onChange={changeInstrument}
           />
           <Button
@@ -318,6 +326,7 @@ export function ConsultationListScreen({
           title="상담 수정"
           description={`${editingConsultation.name} 상담 내용을 수정합니다.`}
           initialValues={toConsultationFormValues(editingConsultation)}
+          instrumentNames={instrumentNames}
           isSubmitting={updateMutation.isPending}
           onSubmit={(profile) =>
             updateMutation.mutate({
@@ -343,6 +352,7 @@ export function ConsultationListScreen({
           open
           onOpenChange={(open) => (open ? undefined : setEnrollingConsultation(null))}
           teachers={teacherOptions}
+          instruments={academyInstruments.instruments}
           initialValues={{
             name: enrollingConsultation.name,
             age: enrollingConsultation.age,

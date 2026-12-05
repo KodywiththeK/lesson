@@ -8,7 +8,7 @@ describe("선생님 급여 입력", () => {
   it("월급 쉼표 금액을 그대로 입력하고 정수로 전달한다", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<TeacherProfileForm submitLabel="저장" isSubmitting={false} isOwner onSubmit={onSubmit} />);
+    render(<TeacherProfileForm instrumentNames={["피아노"]} submitLabel="저장" isSubmitting={false} isOwner onSubmit={onSubmit} />);
 
     await user.type(screen.getByLabelText("선생님명"), "김선생");
     await user.type(screen.getByLabelText("연락처"), "010-1234-5678");
@@ -23,7 +23,7 @@ describe("선생님 급여 입력", () => {
 
   it("월급을 비우는 동안 입력을 유지하고 저장을 막는다", async () => {
     const user = userEvent.setup();
-    render(<TeacherProfileForm submitLabel="저장" isSubmitting={false} isOwner onSubmit={vi.fn()} />);
+    render(<TeacherProfileForm instrumentNames={["피아노"]} submitLabel="저장" isSubmitting={false} isOwner onSubmit={vi.fn()} />);
 
     await user.type(screen.getByLabelText("월급"), "140000");
     await user.clear(screen.getByLabelText("월급"));

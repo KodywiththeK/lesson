@@ -11,6 +11,7 @@ import {
   GraduationCap,
   Handshake,
   MessageSquareText,
+  Music,
   ScrollText,
   Settings,
   UsersRound,
@@ -37,13 +38,13 @@ export const mainNavigation: NavigationItem[] = [
   {
     label: "레슨 시간표",
     href: "/lessons/academy",
-    description: "학원 피아노 레슨표와 개인레슨 일정을 관리합니다.",
+    description: "학원레슨 레슨표와 개인레슨 일정을 관리합니다.",
     icon: CalendarDays,
     children: [
       {
         label: "학원레슨표",
         href: "/lessons/academy",
-        description: "학원 피아노 정기/비정기 레슨표를 관리합니다.",
+        description: "학원레슨 정기/비정기 레슨표를 관리합니다.",
         icon: CalendarDays,
         feature: "lesson-schedule",
       },
@@ -203,6 +204,13 @@ export const mainNavigation: NavigationItem[] = [
         href: "/settings/academy",
         description: "학원 이름과 운영 요일을 설정합니다.",
         icon: Building2,
+        feature: "lesson-calendar-settings",
+      },
+      {
+        label: "악기·수업",
+        href: "/settings/instruments",
+        description: "가르치는 악기와 악기별 학원레슨·개인레슨을 설정합니다.",
+        icon: Music,
         feature: "lesson-calendar-settings",
       },
       {

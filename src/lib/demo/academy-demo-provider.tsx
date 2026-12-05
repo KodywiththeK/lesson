@@ -105,10 +105,18 @@ import {
 } from "./academy-demo-books";
 import type { CardFeeRate } from "@/domain/card-fee";
 
+import type { AcademyInstrument } from "@/domain/academy-instruments";
 import type { AcademyProfile } from "@/domain/academy-profile";
+import type { AcademyInstrumentsAccess } from "@/lib/api/academy-instruments";
 import type { AcademyProfileQueryOptions } from "@/lib/api/academy-profile";
 
 import { archiveDemoCardFeeRate, saveDemoCardFeeRate } from "./academy-demo-card-fee";
+import {
+  readDemoAcademyInstruments,
+  reorderDemoAcademyInstruments,
+  saveDemoAcademyInstrument,
+  setDemoAcademyInstrumentArchived,
+} from "./academy-demo-instruments";
 import { readDemoAcademyProfile, saveDemoAcademyProfile } from "./academy-demo-profile";
 import { queryKeys } from "../api/query-keys";
 import { createVendorListQueryKey } from "../api/vendors";
@@ -141,6 +149,8 @@ type DemoAcademyContextValue = {
   };
   createAcademyProfileQueryOptions: (academyId: string) => AcademyProfileQueryOptions;
   saveAcademyProfile: (profile: AcademyProfile) => Promise<AcademyProfile>;
+  /** 악기·수업 설정의 읽기·쓰기. 원생·상담·선생님 폼은 `load`만 쓴다. */
+  academyInstruments: AcademyInstrumentsAccess;
   registerPrivateLesson: (input: RegisterPrivateLessonEventInput) => Promise<void>;
   markPrivateLessonAttendance: (
     lessonId: string,
@@ -370,6 +380,26 @@ export function DemoAcademyProvider({ children }: { children: ReactNode }) {
 
         return profile;
       },
+      academyInstruments: (() => {
+        // 화면에 보이는 상태로 먼저 검사·결과를 만들고(실패면 여기서 던진다), 저장은 최신 상태에 적용한다.
+        const apply = async (change: (current: DemoAcademyState) => { state: DemoAcademyState; instruments: AcademyInstrument[] }) => {
+          const { instruments } = change(state);
+          commitState((current) => change(current).state);
+
+          return instruments;
+        };
+
+        return {
+          load: async () => readDemoAcademyInstruments(state),
+          save: (input) => {
+            const newId = `instrument-demo-${crypto.randomUUID()}`;
+
+            return apply((current) => saveDemoAcademyInstrument(current, input, newId));
+          },
+          setArchived: (input) => apply((current) => setDemoAcademyInstrumentArchived(current, input)),
+          reorder: (ids) => apply((current) => reorderDemoAcademyInstruments(current, ids)),
+        };
+      })(),
       async registerPrivateLesson(input) {
         commitState((current) => ({
           ...current,

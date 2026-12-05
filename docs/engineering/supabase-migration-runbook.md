@@ -470,3 +470,12 @@ pnpm supabase db push --db-url "$POSTGRES_URL_NON_POOLING"
 - 적용 후: 원격 history 마지막 `20261204000000`, 새 `update_student_with_contacts` 본문 md5 `8f806af0b98e487fb9f6e30dda06d85a`가 파일과 같음, `private.apply_student_fee_to_current_month(p_academy_id, p_student_id, p_student_instrument_id)` 존재·`authenticated` 실행 권한 없음.
 - 토큰 메모: 프로젝트 범위 토큰은 Project settings 읽기, Database·Migrations 읽기·쓰기, **Connection pooling 읽기**가 필요하다. 마지막이 없으면 IPv6가 안 되는 네트워크에서 `DbConfigIpv6Error`로 막힌다.
 - 로컬 시나리오와 테스트 결과는 `docs/harness/evidence/2026-12-04-feedback-tickets-fee-copy.md`.
+
+## 2026-12-05 학원 악기 표 (`20261205100000`, F1-2)
+
+사용자 요청으로 운영 DB에 적용했다(PR #11).
+
+- 이름 변경: 자동 개발이 `20261202300000`으로 만들었으나 운영에 `20261204000000`이 먼저 적용돼, 적용 전에 `20261205100000`으로 바꿨다(운영 미적용 파일이라 안전). 자동 개발 보고서 `docs/auto-dev/2026-12-02.md`의 옛 이름은 기록으로 둔다.
+- 적용 전: `public.academy_instruments` 표와 RPC 4개가 운영에 없음을 확인. 이 migration은 새 표·새 함수만 만들어 기존 함수 재정의가 없다.
+- 방법: `db push --dry-run`(대상 이 파일 1개) → `--yes`. 오류 없음.
+- 적용 후: history 마지막 `20261205100000`, 학원 2곳 모두 기본 악기 4개씩(8행), RLS 켜짐, RPC 4개 존재.

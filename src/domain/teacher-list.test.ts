@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  TEACHER_PARTS,
   buildTeacherList,
   buildTeacherPartFormOptions,
   formatTeacherContractPeriod,
@@ -176,14 +175,17 @@ describe("formatTeacherStatus", () => {
 });
 
 describe("buildTeacherPartFormOptions", () => {
-  it("담당 파트는 피아노·바이올린·첼로·플루트·원장 순서의 고정 목록이다", () => {
-    expect(TEACHER_PARTS).toEqual(["피아노", "바이올린", "첼로", "플루트", "원장"]);
-    expect(buildTeacherPartFormOptions(undefined)).toEqual(TEACHER_PARTS);
-    expect(buildTeacherPartFormOptions("첼로")).toEqual(TEACHER_PARTS);
+  const instrumentNames = ["피아노", "바이올린", "첼로", "플루트"];
+
+  it("담당 파트는 악기 표의 고를 수 있는 악기 이름을 표 순서대로 쓴다", () => {
+    expect(buildTeacherPartFormOptions(instrumentNames, undefined)).toEqual(instrumentNames);
+    expect(buildTeacherPartFormOptions(instrumentNames, "첼로")).toEqual(instrumentNames);
+    expect(buildTeacherPartFormOptions(["오보에", "피아노"], undefined)).toEqual(["오보에", "피아노"]);
   });
 
-  it("기존 데이터에 목록 밖 값이 있으면 그 값을 마지막 선택지로 더해 유지한다", () => {
-    expect(buildTeacherPartFormOptions("오보에")).toEqual([...TEACHER_PARTS, "오보에"]);
-    expect(buildTeacherPartFormOptions("  ")).toEqual(TEACHER_PARTS);
+  it("표에 없는 옛 값(원장 등)은 마지막 선택지로 더해 그대로 보인다", () => {
+    expect(buildTeacherPartFormOptions(instrumentNames, "원장")).toEqual([...instrumentNames, "원장"]);
+    expect(buildTeacherPartFormOptions(instrumentNames, "오보에")).toEqual([...instrumentNames, "오보에"]);
+    expect(buildTeacherPartFormOptions(instrumentNames, "  ")).toEqual(instrumentNames);
   });
 });

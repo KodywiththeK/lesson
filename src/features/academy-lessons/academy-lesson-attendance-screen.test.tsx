@@ -99,6 +99,10 @@ describe("AcademyLessonAttendanceScreen", () => {
       queryFn: async () => dailySheet,
     }));
 
+    // 학원레슨은 피아노만이 아니다(악기·수업 설정). 화면 문구도 악기를 고정하지 않는다.
+    expect(screen.getByText("학원레슨 출석 확인")).toBeInTheDocument();
+    expect(screen.queryByText(/학원 피아노/)).not.toBeInTheDocument();
+
     await user.clear(screen.getByLabelText("출석 날짜"));
     await user.type(screen.getByLabelText("출석 날짜"), "2026-08-21");
     await user.click(screen.getByRole("button", { name: "출석 확인" }));

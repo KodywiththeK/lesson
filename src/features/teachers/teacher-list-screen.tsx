@@ -66,6 +66,8 @@ import {
 import { queryKeys } from "@/lib/api/query-keys";
 import type { DemoTeacherStatusInput } from "@/lib/demo/academy-demo-state";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { loadInstrumentsFrom, type AcademyInstrumentsSupabaseClient } from "@/lib/api/academy-instruments";
+import { useAcademyInstruments, type LoadAcademyInstruments } from "@/features/settings/use-academy-instruments";
 
 import { TeacherDetail } from "./teacher-detail";
 import { TeacherListTable } from "./teacher-list-table";
@@ -98,6 +100,8 @@ type TeacherListScreenProps = {
   isOwner?: boolean;
   queryOptionsFactory?: TeacherListQueryOptionsFactory;
   teacherOptionsQueryOptions?: TeacherOptionsQueryOptions;
+  /** 데모·테스트가 서버 대신 쓰는 악기 표 읽기(담당 파트 선택지). 없으면 Supabase에서, 그것도 없으면 기본 악기다. */
+  loadInstruments?: LoadAcademyInstruments;
   // 데모 상태(`src/lib/demo`)는 원장 컨텍스트 전용이라 급여가 필수인 좁은 입력을 받는다. 메서드 문법으로 선언해 그 핸들러를 받는다.
   registerTeacher?(input: TeacherFormInput): void | Promise<void>;
   updateTeacher?(input: TeacherFormInput & { academyId: string; teacherId: string }): void | Promise<void>;
@@ -106,7 +110,8 @@ type TeacherListScreenProps = {
 };
 
 type TeacherSupabaseClient = TeacherListSupabaseClient &
-  TeacherMutationSupabaseClient;
+  TeacherMutationSupabaseClient &
+  AcademyInstrumentsSupabaseClient;
 
 type SupabaseClientState =
   | {
@@ -123,6 +128,7 @@ export function TeacherListScreen({
   isOwner = false,
   queryOptionsFactory,
   teacherOptionsQueryOptions,
+  loadInstruments,
   registerTeacher,
   updateTeacher,
   updateTeacherStatus,
@@ -144,6 +150,10 @@ export function TeacherListScreen({
   const supabaseClientState = useMemo(
     () => (hasInjectedQueryOptions ? null : createTeacherListSupabaseClient()),
     [hasInjectedQueryOptions],
+  );
+  const { selectableNames: instrumentNames } = useAcademyInstruments(
+    academyId,
+    loadInstruments ?? loadInstrumentsFrom(supabaseClientState?.client, academyId),
   );
 
   const currentOptions: BuildTeacherListOptions = {
@@ -341,6 +351,7 @@ export function TeacherListScreen({
             </DialogDescription>
           </DialogHeader>
           <TeacherProfileForm
+            instrumentNames={instrumentNames}
             submitLabel="저장"
             isOwner={isOwner}
             isSubmitting={registerMutation.isPending}
@@ -351,7 +362,7 @@ export function TeacherListScreen({
         </DialogContent>
       </Dialog>
     ),
-    [isOwner, isRegistrationOpen, registerMutation],
+    [instrumentNames, isOwner, isRegistrationOpen, registerMutation],
   );
   const isHeaderActionMounted = usePageHeaderActions(registrationAction);
 
@@ -479,6 +490,7 @@ export function TeacherListScreen({
             {isEditingSelectedTeacher ? (
               <TeacherProfileForm
                 initialTeacher={selectedTeacher}
+                instrumentNames={instrumentNames}
                 isOwner={isOwner}
                 submitLabel="수정완료"
                 isSubmitting={updateMutation.isPending}

@@ -133,7 +133,7 @@ export function AcademyLessonAttendanceScreen({
             {academyName}
           </p>
           <h2 id="academy-attendance-heading" className="text-2xl font-semibold">
-            학원 피아노 출석 확인
+            학원레슨 출석 확인
           </h2>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -172,7 +172,7 @@ export function AcademyLessonAttendanceScreen({
           <DialogHeader>
             <DialogTitle>{date} 출석 확인</DialogTitle>
             <DialogDescription>
-              선택한 날짜의 학원 피아노 수업을 출석 또는 결석으로 처리합니다.
+              선택한 날짜의 학원레슨 수업을 출석 또는 결석으로 처리합니다.
             </DialogDescription>
           </DialogHeader>
           <DailyAttendanceDialogBody

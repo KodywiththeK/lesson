@@ -250,6 +250,9 @@ export const queryKeys = {
     /** 학원 이름·운영 요일. 학원 멤버 누구나 읽는다. */
     academyProfile: (academyId: string) =>
       [...queryKeys.academy(academyId), "settings", "academy-profile"] as const,
+    /** 악기 표(악기·수업 설정). 학원 멤버 누구나 읽고 원생·상담·선생님 폼이 함께 쓴다. */
+    academyInstruments: (academyId: string) =>
+      [...queryKeys.academy(academyId), "settings", "academy-instruments"] as const,
     lessonTicketRefundPolicy: (academyId: string) =>
       [...queryKeys.academy(academyId), "settings", "lesson-ticket-refund-policy"] as const,
     cardFeeRates: (academyId: string) =>

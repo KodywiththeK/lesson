@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { instrumentOptions } from "@/features/students/student-form-options";
-
+import { DEFAULT_ACADEMY_INSTRUMENTS } from "./academy-instruments";
 import {
-  CONSULTATION_INSTRUMENT_NAMES,
+  getConsultationInstrumentOptions,
   getConsultationRetentionCutoff,
   isConsultationExpired,
   toConsultationFormValues,
   validateConsultationForm,
   type ConsultationFormValues,
 } from "./consultation";
+
+const defaultInstrumentNames = DEFAULT_ACADEMY_INSTRUMENTS.map((instrument) => instrument.name);
+
+function validate(values: ConsultationFormValues) {
+  return validateConsultationForm(values, defaultInstrumentNames);
+}
 
 const validForm: ConsultationFormValues = {
   name: " 김하늘 ",
@@ -20,17 +25,28 @@ const validForm: ConsultationFormValues = {
   memo: " 화요일 오후 선호\n체험 수업 희망 ",
 };
 
-describe("CONSULTATION_INSTRUMENT_NAMES", () => {
-  it("원생 등록 폼의 악기 표기와 같은 목록·순서를 쓴다", () => {
-    expect([...CONSULTATION_INSTRUMENT_NAMES]).toEqual(
-      instrumentOptions.map((instrument) => instrument.name),
-    );
+describe("getConsultationInstrumentOptions", () => {
+  it("악기 표의 고를 수 있는 악기 이름을 원생 등록 폼과 같은 순서로 쓴다. 기본 악기면 옛 목록과 같다", () => {
+    expect(getConsultationInstrumentOptions(defaultInstrumentNames, [])).toEqual(["피아노", "바이올린", "첼로", "플루트"]);
+  });
+
+  it("저장된 상담의 악기가 표에 없으면(보관·이름 변경) 지우지 않고 뒤에 더해 보인다", () => {
+    expect(getConsultationInstrumentOptions(["피아노", "오보에"], ["첼로", "피아노"])).toEqual(["피아노", "오보에", "첼로"]);
+  });
+});
+
+describe("validateConsultationForm (악기 선택지)", () => {
+  it("넘겨받은 선택지에 있는 악기만 그 순서로 남긴다", () => {
+    expect(validateConsultationForm({ ...validForm, instrumentNames: ["첼로", "오보에"] }, ["오보에", "첼로"])).toMatchObject({
+      ok: true,
+      profile: { instrumentNames: ["오보에", "첼로"] },
+    });
   });
 });
 
 describe("validateConsultationForm", () => {
   it("입력값을 다듬고 악기는 원생 등록 폼의 순서로 정렬한 상담 기록으로 바꾼다", () => {
-    expect(validateConsultationForm(validForm)).toEqual({
+    expect(validate(validForm)).toEqual({
       ok: true,
       profile: {
         name: "김하늘",
@@ -45,7 +61,7 @@ describe("validateConsultationForm", () => {
 
   it("나이·악기·학교·특이사항은 비워도 되고, 목록에 없는 악기와 중복은 걸러낸다", () => {
     expect(
-      validateConsultationForm({
+      validate({
         name: "박서준",
         age: "  ",
         instrumentNames: ["기타", "플루트", "플루트"],
@@ -67,7 +83,7 @@ describe("validateConsultationForm", () => {
   });
 
   it("이름이 비어 있으면 입력을 안내하는 사유를 돌려준다", () => {
-    expect(validateConsultationForm({ ...validForm, name: "  " })).toEqual({
+    expect(validate({ ...validForm,name: "  " })).toEqual({
       ok: false,
       reason: "이름을 입력해 주세요.",
     });
@@ -76,39 +92,39 @@ describe("validateConsultationForm", () => {
   it("전화번호는 숫자가 4자리 이상이어야 한다", () => {
     const reason = "전화번호를 숫자 4자리 이상 입력해 주세요.";
 
-    expect(validateConsultationForm({ ...validForm, phone: "" })).toEqual({ ok: false, reason });
-    expect(validateConsultationForm({ ...validForm, phone: "010-" })).toEqual({ ok: false, reason });
-    expect(validateConsultationForm({ ...validForm, phone: "02-12" })).toMatchObject({ ok: true });
+    expect(validate({ ...validForm,phone: "" })).toEqual({ ok: false, reason });
+    expect(validate({ ...validForm,phone: "010-" })).toEqual({ ok: false, reason });
+    expect(validate({ ...validForm,phone: "02-12" })).toMatchObject({ ok: true });
   });
 
   it.each(["abc", "-1", "9.5", "151"])("나이 '%s'는 0~150 사이 정수가 아니므로 거부한다", (age) => {
-    expect(validateConsultationForm({ ...validForm, age })).toEqual({
+    expect(validate({ ...validForm,age })).toEqual({
       ok: false,
       reason: "나이는 0~150 사이의 숫자로 입력해 주세요.",
     });
   });
 
   it("나이 0은 허용한다", () => {
-    expect(validateConsultationForm({ ...validForm, age: "0" })).toMatchObject({
+    expect(validate({ ...validForm,age: "0" })).toMatchObject({
       ok: true,
       profile: { age: 0 },
     });
   });
 
   it("글자 수 제한을 넘기면 어느 항목인지 알려 준다", () => {
-    expect(validateConsultationForm({ ...validForm, name: "가".repeat(51) })).toEqual({
+    expect(validate({ ...validForm,name: "가".repeat(51) })).toEqual({
       ok: false,
       reason: "이름은 50자 이하로 입력해 주세요.",
     });
-    expect(validateConsultationForm({ ...validForm, school: "가".repeat(101) })).toEqual({
+    expect(validate({ ...validForm,school: "가".repeat(101) })).toEqual({
       ok: false,
       reason: "학교는 100자 이하로 입력해 주세요.",
     });
-    expect(validateConsultationForm({ ...validForm, phone: "1".repeat(31) })).toEqual({
+    expect(validate({ ...validForm,phone: "1".repeat(31) })).toEqual({
       ok: false,
       reason: "전화번호는 30자 이하로 입력해 주세요.",
     });
-    expect(validateConsultationForm({ ...validForm, memo: "가".repeat(2001) })).toEqual({
+    expect(validate({ ...validForm,memo: "가".repeat(2001) })).toEqual({
       ok: false,
       reason: "특이사항은 2000자 이하로 입력해 주세요.",
     });

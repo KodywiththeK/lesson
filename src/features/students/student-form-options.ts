@@ -1,13 +1,6 @@
 import { compareKoreanNames } from "@/domain/common-list";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
-export const instrumentOptions = [
-  { id: "piano", name: "피아노" },
-  { id: "violin", name: "바이올린" },
-  { id: "cello", name: "첼로" },
-  { id: "flute", name: "플루트" },
-];
-
 export const weekdayOptions = [
   { value: "monday", label: "월" },
   { value: "tuesday", label: "화" },

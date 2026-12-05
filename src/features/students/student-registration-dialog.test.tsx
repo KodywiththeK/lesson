@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_ACADEMY_INSTRUMENTS, type AcademyInstrument } from "@/domain/academy-instruments";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
 import { StudentRegistrationDialog } from "./student-registration-dialog";
@@ -35,6 +36,7 @@ function renderDialog(
       open
       onOpenChange={vi.fn()}
       teachers={teachers}
+      instruments={DEFAULT_ACADEMY_INSTRUMENTS}
       onSubmit={vi.fn()}
       {...props}
     />,
@@ -411,6 +413,47 @@ describe("StudentRegistrationDialog", () => {
       await user.type(screen.getByLabelText("원생명"), "홍길동b");
 
       expect(screen.queryByText(/같은 이름의 원생이 있습니다/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("악기 표(설정 > 악기·수업)", () => {
+    const instruments: AcademyInstrument[] = [
+      { id: "violin", name: "바이올린", offersAcademy: true, offersPrivate: true, archived: false },
+      { id: "piano", name: "피아노", offersAcademy: false, offersPrivate: true, archived: false },
+      { id: "cello", name: "첼로", offersAcademy: false, offersPrivate: true, archived: true },
+      { id: "oboe", name: "오보에", offersAcademy: false, offersPrivate: true, archived: false },
+    ];
+
+    it("악기 선택지는 표에서 보관하지 않은 악기를 표 순서대로 보여 주고, 첫 악기로 시작한다", () => {
+      renderDialog({ instruments });
+
+      const fieldset = screen.getByRole("group", { name: /악기 선택/ });
+      expect(within(fieldset).getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual([
+        "바이올린 선택",
+        "피아노 선택",
+        "오보에 선택",
+      ]);
+      expect(screen.getByRole("checkbox", { name: "바이올린 선택" })).toBeChecked();
+    });
+
+    it("학원레슨을 켠 악기만 학원레슨을 고를 수 있다(피아노가 아니어도)", async () => {
+      const user = userEvent.setup();
+      renderDialog({ instruments });
+
+      expect(
+        within(screen.getByLabelText("바이올린 레슨 형태")).getAllByRole("option").map((option) => option.textContent),
+      ).toEqual(["학원레슨", "개인레슨"]);
+
+      await user.click(screen.getByRole("checkbox", { name: "피아노 선택" }));
+      expect(screen.getByLabelText("피아노 레슨 형태")).toBeDisabled();
+      expect(screen.getByLabelText("피아노 레슨 형태")).toHaveValue("private");
+    });
+
+    it("상담에서 넘어온 악기 이름도 표에서 찾는다", () => {
+      renderDialog({ instruments, initialValues: { instrumentNames: ["오보에"] } });
+
+      expect(screen.getByRole("checkbox", { name: "오보에 선택" })).toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "바이올린 선택" })).not.toBeChecked();
     });
   });
 });

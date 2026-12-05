@@ -259,6 +259,39 @@ describe("ConsultationListScreen", () => {
       expect(toastMock.success).toHaveBeenCalledWith("상담을 등록했습니다.");
     });
 
+    it("악기 선택지는 악기 표에서 보관하지 않은 악기를 표 순서대로 보여 준다", async () => {
+      const user = userEvent.setup();
+      const registerConsultation = vi.fn().mockResolvedValue(undefined);
+      renderScreen({
+        registerConsultation,
+        loadInstruments: async () => [
+          { id: "piano", name: "피아노", offersAcademy: true, offersPrivate: true, archived: false },
+          { id: "flute", name: "플루트", offersAcademy: false, offersPrivate: true, archived: true },
+          { id: "oboe", name: "오보에", offersAcademy: false, offersPrivate: true, archived: false },
+        ],
+      });
+
+      await user.click(screen.getByRole("button", { name: "상담 등록" }));
+      const dialog = await screen.findByRole("dialog", { name: "상담 등록" });
+      const instruments = within(dialog).getByRole("group", { name: /악기 선택/ });
+
+      await waitFor(() =>
+        expect(within(instruments).getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual([
+          "피아노 선택",
+          "오보에 선택",
+        ]),
+      );
+
+      await user.type(within(dialog).getByLabelText("이름"), "정다은");
+      await user.type(within(dialog).getByLabelText("전화번호"), "010-5555-6666");
+      await user.click(within(dialog).getByRole("checkbox", { name: "오보에 선택" }));
+      await user.click(within(dialog).getByRole("button", { name: "저장" }));
+
+      await waitFor(() =>
+        expect(registerConsultation).toHaveBeenCalledWith(expect.objectContaining({ instrumentNames: ["오보에"] })),
+      );
+    });
+
     it("등록에 실패하면 입력을 남겨 둔 채 사용자 문구로 알린다", async () => {
       const user = userEvent.setup();
       renderScreen({ registerConsultation: vi.fn().mockRejectedValue(new Error("permission denied")) });

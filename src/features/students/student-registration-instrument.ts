@@ -4,14 +4,16 @@ import {
   isReferralMonthMissing,
   type LessonFeeDraft,
 } from "@/domain/lesson-fee-draft";
+import { INSTRUMENT_LESSON_TYPE_LABELS, type InstrumentLessonType } from "@/domain/academy-instruments";
 import { getLessonScheduleValidationError } from "@/domain/student-registration";
 import type { TeacherListRow } from "@/domain/teacher-list";
 
-import { getDefaultTeacherId, instrumentOptions } from "./student-form-options";
+import { getDefaultTeacherId } from "./student-form-options";
 
-export type StudentLessonType = "academy" | "private";
+export type StudentLessonType = InstrumentLessonType;
 
-export type InstrumentOption = (typeof instrumentOptions)[number];
+/** 악기 표의 악기 하나 중 원생 폼이 쓰는 칸. 수업 형태는 `getInstrumentLessonTypes`로 표에서 따로 읽는다. */
+export type InstrumentOption = { id: string; name: string };
 
 /** 원생 등록과 수정 화면의 악기 추가가 함께 쓰는, 악기 하나의 입력 상태. */
 export type StudentRegistrationInstrumentDraft = {
@@ -27,22 +29,13 @@ export type StudentRegistrationInstrumentDraft = {
   fee: LessonFeeDraft;
 };
 
-const PIANO = "피아노";
+export const STUDENT_LESSON_TYPE_LABELS = INSTRUMENT_LESSON_TYPE_LABELS;
 
-export const STUDENT_LESSON_TYPE_LABELS: Record<StudentLessonType, string> = {
-  academy: "학원레슨",
-  private: "개인레슨",
-};
-
-/** 악기가 지원하는 수업 형태. 피아노만 학원레슨을 함께 쓰고 나머지는 개인레슨 전용이다. */
-export function getInstrumentLessonTypes(instrumentName: string): StudentLessonType[] {
-  return instrumentName === PIANO ? ["academy", "private"] : ["private"];
-}
-
+/** 수업 형태는 악기 표(`getInstrumentLessonTypes`)에서 고른 것 중 하나를 넘긴다. 보통 첫 번째다. */
 export function createRegistrationInstrumentDraft(
   instrument: InstrumentOption,
   teachers: TeacherListRow[],
-  lessonType: StudentLessonType = getInstrumentLessonTypes(instrument.name)[0],
+  lessonType: StudentLessonType,
 ): StudentRegistrationInstrumentDraft {
   return {
     instrumentId: instrument.id,
